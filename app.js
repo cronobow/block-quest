@@ -382,6 +382,15 @@ function browse(noMatch){
     const note=root.querySelector('p')
     note.textContent=(noMatch?'原設定沒有符合的圖案。':'')+(entries.length?
       '以下拼法符合零件上限，點選後會套用圖中的難度。':'請調整可用零件或換個主題。')
+    if(entries.length){
+      const unique=entries.filter((p,i)=>entries.findIndex(q=>q.title===p.title)===i)
+      const exportSet=button('匯出主題 PDF',icon('file-text',16)+'匯出 '+unique.length+' 題 PDF',()=>{
+        $('modal').close()
+        choosePDF(unique.map(p=>createPuzzle(p,config)))
+      },'outline')
+      exportSet.title='每個圖案選用第一組符合庫存的拼法'
+      note.append(exportSet)
+    }
     grid.replaceChildren()
     for(const design of entries.sort((a,b)=>a.level-b.level)){
       const p=createPuzzle(design,config)

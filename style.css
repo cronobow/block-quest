@@ -145,3 +145,5 @@ dialog:has(#picker){width:min(940px,95vw)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 dialog:has(#picker){padding:15px}
 }
+#picker p{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+#picker p button{color:var(--brand)}
