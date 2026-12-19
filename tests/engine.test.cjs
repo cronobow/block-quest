@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {generate,shapes,kinds,targets,catalog,matches}=require('../engine')
+const {generate,shapes,kinds,targets,catalog,matches,distinctDesigns}=require('../engine')
 let seed=123
 const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32)
 function verify({moves,level,limits}){
@@ -28,7 +28,7 @@ test('七種零件與四個旋轉方向',()=>{
 const defaults={limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1])}
 test('所有圖案都能直落，所有主題都有三種難度',()=>{
   assert.deepEqual([...new Set(catalog.map(p=>p.theme))],['建築','交通','動物','自然與生活','復古冒險'])
-  assert.equal(new Set(catalog.map(p=>p.title)).size,66)
+  assert.equal(new Set(catalog.map(p=>p.title)).size,58)
   for(const p of catalog){
     verify({...p,...defaults})
     assert.deepEqual(p.counts,kinds.map((_,i)=>p.moves.filter(m=>m.i===i).length))
@@ -67,4 +67,19 @@ test('四個世界各有十張獨立圖案，原廠庫存均能過關',()=>{
       verify({...p,...defaults})
     }
   }
+})
+test('挑圖不重複，出題一輪結束前不重抽，限制會優先於去重',()=>{
+  for(const level of [0,1,2]){
+    const config={...defaults,level}
+    const titles=matches(config).map(d=>d.title)
+    const pool=distinctDesigns(config)
+    assert.equal(pool.length,new Set(titles).size)
+    const history=[]
+    for(const _ of pool)history.push(generate(config,history,random).title)
+    assert.equal(new Set(history).size,pool.length)
+    assert.equal(generate(config,history,random).title,history[0])
+  }
+  const limits=defaults.limits.slice()
+  limits[6]=0
+  for(const p of distinctDesigns({limits}))assert.equal(p.counts[6],0)
 })

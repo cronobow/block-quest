@@ -37,8 +37,8 @@ for(const t of themes)$('theme').add(new Option(themeLabel(t),t))
 $('theme').onchange=()=>{config.theme=$('theme').value;settings()}
 function settings(){
   $('theme').value=config.theme
-  const count=matches(config).length
-  $('new').innerHTML=icon('dices')+'產生新題目'+(count?' · '+count+' 種拼法':'')
+  const count=distinctDesigns(config).length
+  $('new').innerHTML=icon('dices')+'產生新題目'+(count?' · '+count+' 個圖案':'')
 
   $('levels').replaceChildren(...levels.map((name,i)=>button(name+'，'+[1,11,20][i]+'～'+targets[i]+' 件','<span>'+icon('star',16).repeat(i+1)+'</span>'+name,()=>{config.level=i;settings()},i===config.level?'active':'')))
   $('pieces').replaceChildren(...kinds.map(([name,,max],i)=>{
@@ -75,10 +75,13 @@ function settings(){
   }))
 }
 $('reset').onclick=()=>{config=defaults();remembered=config.limits.slice();settings()}
+let recentTitles=[]
 $('new').onclick=()=>{
-  const next=generate(config,puzzle.title)
+  recentTitles=recentTitles.filter(t=>t!==puzzle.title)
+  if(puzzle.title)recentTitles.push(puzzle.title)
+  const next=generate(config,recentTitles)
   if(!next)return browse(true)
-  if(next.moves===puzzle.moves&&matches(config).length===1)toast('目前設定只有這一種拼法')
+  if(next.title===puzzle.title)toast('目前設定只有這個圖案，可試試其他難度')
   usePuzzle(next)
 }
 function usePuzzle(next){
@@ -370,26 +373,27 @@ function choosePDF(items){
 
 $('browse').onclick=()=>browse(false)
 function browse(noMatch){
-  dialog('挑選圖案','<div id="picker"><div class="filters"></div><p></p><div class="tiles"></div></div>')
+  dialog('挑選圖案','<div id="picker"><div class="filters"></div><div class="difficulty"></div><p></p><div class="tiles"></div></div>')
   const root=$('picker'), bar=root.firstChild, grid=root.lastChild
-  let theme=config.theme
+  let theme=config.theme,level=null
   function render(){
     bar.replaceChildren(...themes.map(t=>button(themeLabel(t),themeLabel(t),()=>{theme=t;render()},t===theme?'active':'')))
-    const entries=matches({...config,theme,level:null})
+    root.querySelector('.difficulty').replaceChildren(...[null,0,1,2].map(n=>
+      button(levels[n]||'全部難度',levels[n]||'全部難度',()=>{level=n;render()},level===n?'active':'')))
+    const entries=distinctDesigns({...config,theme,level}).sort((a,b)=>a.level-b.level)
     const note=root.querySelector('p')
     note.textContent=(noMatch?'原設定沒有符合的圖案。':'')+(entries.length?
-      '以下拼法符合零件上限，點選後會套用圖中的難度。':'請調整可用零件或換個主題。')
+      '共 '+entries.length+' 個圖案，點選後套用圖中的難度。':'請調整可用零件、難度或主題。')
     if(entries.length){
-      const unique=entries.filter((p,i)=>entries.findIndex(q=>q.title===p.title)===i)
-      const exportSet=button('匯出主題 PDF',icon('file-text',16)+'匯出 '+unique.length+' 題 PDF',()=>{
+      const exportSet=button('匯出主題 PDF',icon('file-text',16)+'匯出 '+entries.length+' 題 PDF',()=>{
         $('modal').close()
-        choosePDF(unique.map(p=>createPuzzle(p,config)))
+        choosePDF(entries.map(p=>createPuzzle(p,config)))
       },'outline')
-      exportSet.title='每個圖案選用第一組符合庫存的拼法'
+      exportSet.title='匯出目前顯示的圖案'
       note.append(exportSet)
     }
     grid.replaceChildren()
-    for(const design of entries.sort((a,b)=>a.level-b.level)){
+    for(const design of entries){
       const p=createPuzzle(design,config)
       const tile=button(p.title+' '+p.moves.length+' 件','',()=>{
         config.theme=theme

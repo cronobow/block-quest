@@ -133,8 +133,8 @@ input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;flex-shrin
 #caption:not([hidden])+#board{top:9%}
 dialog:has(#picker){width:min(940px,95vw)}
 .filters{flex-wrap:wrap;gap:5px}
-.filters button{padding:6px 12px;font-size:14px;background:#f4f3fb}
-.filters .active{color:white;background:var(--brand)}
+.filters button,.difficulty button{padding:6px 12px;font-size:14px;background:#f4f3fb}
+.filters .active,.difficulty .active{color:white;background:var(--brand)}
 #picker p{font-size:14px;color:var(--muted)}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
 .tiles button{flex-direction:column;border-color:var(--border);padding:8px;gap:4px}
@@ -221,3 +221,6 @@ nav button{font-size:14px;padding:5px 7px;gap:3px}
 @media(max-width:420px){nav svg,#help span{display:none}nav button{padding:4px 6px}#stages button{padding:20px 2px 7px}}
 .playing #expand{color:var(--ink)}
 .playing #scene{background-size:100% 100%}
+
+.difficulty{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+@media(max-width:420px){.difficulty button,.filters button{padding:7px;font-size:13px}}

@@ -47,15 +47,26 @@ function matches({limits,level,theme}){
   return catalog.filter(p=>(!theme||p.theme===theme)&&(level==null||p.level===level)
     &&p.counts.every((n,i)=>n<=limits[i]))
 }
+// 先篩選庫存與難度，再取每個圖案的首選拼法，避免多解圖案被重複抽中。
+function distinctDesigns(config){
+  const seen=new Set()
+  return matches(config).filter(p=>{
+    if(seen.has(p.title))return false
+    seen.add(p.title)
+    return true
+  })
+}
 function createPuzzle(design,{palette,limits}){
   const {theme,title,moves,level}=design
   return {theme,title,moves,level,palette:palette.slice(),limits:limits.slice()}
 }
 function generate(config,previous,random=Math.random){
-  let pool=matches(config)
+  const pool=distinctDesigns(config)
   if(!pool.length)return null
-  const others=pool.filter(p=>p.title!==previous)
-  if(others.length)pool=others
-  return createPuzzle(pool[Math.floor(random()*pool.length)],config)
+  const recent=Array.isArray(previous)?previous:[previous]
+  const fresh=pool.filter(p=>!recent.includes(p.title))
+  const choice=fresh.length?fresh[Math.floor(random()*fresh.length)]
+    :pool.reduce((a,b)=>recent.indexOf(a.title)<recent.indexOf(b.title)?a:b)
+  return createPuzzle(choice,config)
 }
-if(typeof module!=='undefined')module.exports={generate,shapes,kinds,targets,catalog,matches,createPuzzle}
+if(typeof module!=='undefined')module.exports={generate,shapes,kinds,targets,catalog,matches,distinctDesigns,createPuzzle}
