@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#cfedff"/><stop offset=".8" stop-color="#effbff"/></linearGradient>
+<g id="cloud" fill="white"><path d="M0 35Q0 14 23 15C32 -12 73 -7 76 21Q101 16 103 35Q105 44 92 44H13Q0 44 0 35"/></g>
+<g id="flower"><path d="M0 0v18" stroke="#68b780" stroke-width="3"/><path d="M0 0C-20 -4 0 -21 0 -5C1 -22 19 -4 5 0C22 4 5 20 1 5Q-10 21 -8 4Z" fill="white"/><circle r="4" fill="#ffd24f"/></g>
+<g id="grass" stroke="#6dbc79" stroke-width="4" stroke-linecap="round"><path d="M0 0l-4 -6M6 -1l2 -7"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V560H0Z"/>
+<g transform="translate(104 100)">
+<path d="M0 -47v-11M0 47v11M47 0h11M-47 0h-11M33 -33l8 -8M-33 -33l-8 -8M33 33l8 8M-33 33l-8 8" stroke="#ffbf46" stroke-width="6" stroke-linecap="round"/>
+<circle r="37" fill="#ffcf51"/><circle r="32" fill="#ffdc68"/>
+<path d="M-12 -3v4M12 -3v4M-4 5q4 6 8 0" stroke="#754a2b" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+<g fill="#ffa472"><ellipse cx="-20" cy="6" rx="6" ry="4"/><ellipse cx="20" cy="6" rx="6" ry="4"/></g>
+</g>
+<use href="#cloud" transform="translate(-22 144) scale(1.35)"/><use href="#cloud" transform="translate(157 221) scale(.75)" opacity=".8"/>
+<use href="#cloud" transform="translate(612 92) scale(1.36)"/><use href="#cloud" transform="translate(726 224) scale(.96)"/>
+<path stroke="#93c8e3" stroke-width="4" stroke-linecap="round" fill="none" d="M602 202q9 0 14 8q4 -8 14 -8M647 176q6 0 10 6q5 -6 10 -6"/>
+<path fill="#c9efd4" d="M0 344Q96 304 237 429L440 487Q678 279 800 326V560H0Z"/>
+<path fill="#afe4ba" d="M0 417Q140 308 324 469H491Q665 356 800 419V560H0Z"/>
+<path fill="#8fd5a2" d="M0 413Q44 397 65 433Q115 392 145 457Q183 424 210 466L600 478Q618 424 661 439Q699 361 749 409Q763 382 800 389V560H0Z"/>
+<path fill="#c5ec99" d="M0 477Q404 415 800 473V560H0Z"/>
+<path fill="#ace288" d="M0 488Q178 565 458 505Q716 447 800 507V560H0Z"/>
+<use href="#grass" x="54" y="523"/><use href="#grass" x="167" y="488"/><use href="#grass" x="635" y="505"/><use href="#grass" x="769" y="476"/>
+<use href="#flower" x="112" y="499"/><use href="#flower" x="90" y="516"/><use href="#flower" x="701" y="510"/>
+</svg>
