@@ -1,10 +1,11 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {generate,shapes,kinds,targets}=require('../engine')
+const {generate,shapes,kinds,targets,catalog,matches}=require('../engine')
 let seed=123
 const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32)
 function verify({moves,level,limits}){
-  assert.equal(moves.length,Math.min(targets[level],limits.reduce((a,b)=>a+b)))
+  assert.equal(level,targets.findIndex(t=>moves.length<=t))
+  assert.ok(moves.length>0)
   const remaining=limits.slice(), board=new Set()
   for(const {i,r,x,y} of moves){
     assert.ok(--remaining[i]>=0)
@@ -24,16 +25,33 @@ test('七種零件與四個旋轉方向',()=>{
     assert.ok(cells.every(([x,y])=>x>=0&&x<w&&y>=0&&y<h))
   }
 })
-test('不同難度、禁用單格、單格限量與任意庫存均能直落重播',()=>{
+const defaults={limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1])}
+test('所有圖案都能直落，所有主題都有三種難度',()=>{
+  assert.ok(new Set(catalog.map(p=>p.title)).size>=40)
+  for(const p of catalog){
+    verify({...p,...defaults})
+    assert.equal(p.theme==='寶可夢',Boolean(p.attribute))
+    assert.deepEqual(p.counts,kinds.map((_,i)=>p.moves.filter(m=>m.i===i).length))
+  }
+  for(const theme of new Set(catalog.map(p=>p.theme)))for(let level=0;level<3;level++){
+    const config={theme,level,...defaults}
+    const first=generate(config,null,random)
+    assert.equal(first.theme,theme)
+    assert.equal(first.level,level)
+    if(matches(config).some(p=>p.title!==first.title))assert.notEqual(generate(config,first.title,random).title,first.title)
+  }
+})
+test('禁用或限量時保留符合庫存的圖案，沒有符合的拼法就停止',()=>{
   for(let level=0;level<3;level++){
     for(let n=0;n<120;n++){
       const limits=kinds.map((k,i)=>n<30?(i===6?n%2*3:k[2]):Math.floor(random()*(k[2]+1)))
-      verify(generate({level,limits},random))
+      const p=generate({...defaults,level,limits},null,random)
+      if(p)verify(p)
+      else assert.ok(!catalog.some(d=>d.level===level&&d.counts.every((v,i)=>v<=limits[i])))
     }
-    kinds.forEach((k,j)=>verify(generate({level,limits:kinds.map((a,i)=>i===j?a[2]:0)},random)))
-    assert.equal(generate({level,limits:kinds.map(()=>0)}),null)
+    assert.equal(generate({...defaults,level,limits:kinds.map(()=>0)}),null)
   }
-})
-test('小屋示範題可用原廠庫存拼出',()=>{
-  verify(require('../engine').cottage({limits:kinds.map(k=>k[2]),level:1}))
+  const config={...defaults,level:0,limits:[0,0,0,0,0,0,3]}
+  assert.equal(generate(config).title,'小階梯')
+  assert.equal(generate({...config,theme:'動物'}),null)
 })
