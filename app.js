@@ -23,16 +23,24 @@ function dialog(title,html){
   el.firstChild.append(button('關閉',icon('x'),()=>el.close()))
   el.showModal()
 }
-const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:1})
-let config=defaults(), puzzle=cottage(defaults()), mode=0,step=0
+const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:1,theme:''})
+let config=defaults(), puzzle=createPuzzle(catalog.find(p=>p.title==='小貓咪'),defaults()), mode=0,step=0
 let remembered=kinds.map(k=>k[2])
 function shape(i,color,r=0){
   const {cells,w,h}=shapes[i][r]
   const size=h===5?9:w===5?10:12
   return '<span class="shape" style="--tile:'+colors[color]+';grid-template:repeat('+h+','+size+'px)/repeat('+w+','+size+'px)">'+cells.map(([x,y])=>'<b style="grid-area:'+(h-y)+'/'+(x+1)+'"></b>').join('')+'</span>'
 }
+const themes=['',...new Set(catalog.map(p=>p.theme))]
+const themeLabel=t=>t==='寶可夢'?'寶可夢・猜屬性':t||'全部主題'
+for(const t of themes)$('theme').add(new Option(themeLabel(t),t))
+$('theme').onchange=()=>{config.theme=$('theme').value;settings()}
 function settings(){
-  $('levels').replaceChildren(...levels.map((name,i)=>button(name+'，最多 '+targets[i]+' 件','<span>'+icon('star',16).repeat(i+1)+'</span>'+name,()=>{config.level=i;settings()},i===config.level?'active':'')))
+  $('theme').value=config.theme
+  const count=matches(config).length
+  $('new').innerHTML=icon('dices')+'產生新題目'+(count?' · '+count+' 種拼法':'')
+
+  $('levels').replaceChildren(...levels.map((name,i)=>button(name+'，'+[1,11,20][i]+'～'+targets[i]+' 件','<span>'+icon('star',16).repeat(i+1)+'</span>'+name,()=>{config.level=i;settings()},i===config.level?'active':'')))
   $('pieces').replaceChildren(...kinds.map(([name,,max],i)=>{
     const n=config.limits[i], row=document.createElement('div')
     function change(value){
@@ -68,8 +76,12 @@ function settings(){
 }
 $('reset').onclick=()=>{config=defaults();remembered=config.limits.slice();settings()}
 $('new').onclick=()=>{
-  const next=generate(structuredClone(config))
-  if(!next)return toast('請至少啟用一件零件')
+  const next=generate(config,puzzle.title)
+  if(!next)return browse(true)
+  if(next.moves===puzzle.moves&&matches(config).length===1)toast('目前設定只有這一種拼法')
+  usePuzzle(next)
+}
+function usePuzzle(next){
   puzzle=next
   show(0)
   $('preview').scrollIntoView({block:'nearest'})
@@ -101,6 +113,13 @@ function show(next){
   stop()
   mode=next
   const {level,moves}=puzzle
+  const caption=$('caption')
+  caption.hidden=!puzzle.title
+  caption.textContent=puzzle.title||''
+  if(puzzle.attribute){
+    caption.append(' · ',mode===1?puzzle.attribute+'屬性':'猜猜是哪個屬性？')
+    if(!mode)caption.append(button('揭曉屬性','揭曉',()=>{caption.textContent=puzzle.title+' · '+puzzle.attribute+'屬性'}))
+  }
   $('summary').innerHTML='<span>'+levels[level]+'</span>'+moves.length+' 件零件'
   $('modes').replaceChildren(...['題目','解答','模擬'].map((s,i)=>button(s,icon(['grid-2x2','lightbulb','play'][i],17)+s,()=>show(i),mode===i?'active':'')))
   $('controls').hidden=mode===0
@@ -109,7 +128,7 @@ function show(next){
   else if(mode===1){step=moves.length;replay()}
   else {trial=[];selectPiece(available()[0])}
 }
-$('help').onclick=()=>dialog('使用說明','<p><b>家長出題</b>　簡單、中等、困難最多使用 10、24、40 件。數量是上限，庫存不足時會減少件數。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
+$('help').onclick=()=>dialog('使用說明','<p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。寶可夢題庫用原創圖案猜屬性，按「揭曉」看答案。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
 
@@ -208,7 +227,7 @@ function persist(items){
 }
 $('save').onclick=()=>{
   dialog('存入題庫','<form><label>題目名稱<input id="name" maxlength="28" required></label><button class="primary">儲存</button></form>')
-  $('name').value='方塊挑戰 '+(library.length+1)
+  $('name').value=puzzle.title||'方塊挑戰 '+(library.length+1)
   $('name').select()
   $('modal').querySelector('form').onsubmit=e=>{
     e.preventDefault()
@@ -273,7 +292,7 @@ function renderLibrary(){
     }
     const open=()=>{
       puzzle=p
-      config=structuredClone({level:p.level,palette:p.palette,limits:p.limits})
+      config=structuredClone({level:p.level,palette:p.palette,limits:p.limits,theme:p.theme||''})
       remembered=p.limits.map((v,i)=>v||kinds[i][2])
       settings()
       navigate(false)
@@ -306,10 +325,12 @@ function sheet(p,answer,n){
     c.fillText(s,400,y,720)
   }
   text('方塊小工坊   /   '+(answer?'解答':'題目')+'  '+String(n+1).padStart(2,'0'),63,22,'#6948e5')
-  text(p.name||'你能拼出這個圖案嗎？',126,38)
+  text(p.name||p.title||'你能拼出這個圖案嗎？',126,38)
   text(levels[p.level]+'   ·   '+p.moves.length+' 件零件',170,22,'#64647b')
   c.drawImage(board(p,p.moves,answer),85,195,630,850)
-  text(answer?'依照數字順序，從上方一件一件放入。':'看看顏色和位置，試著拼出一樣的圖案！',1080,22)
+  const prompt=p.attribute?(answer?'寶可夢猜屬性答案　'+p.attribute+'屬性':'寶可夢猜屬性　拼一拼，猜猜是哪個屬性？')
+    :(answer?'依照數字順序，從上方一件一件放入。':'看看顏色和位置，試著拼出一樣的圖案！')
+  text(prompt,1080,22)
   return el
 }
 function download(blob,name){
@@ -321,7 +342,7 @@ function download(blob,name){
 }
 $('png').onclick=()=>{
   const answer=mode===1
-  sheet(puzzle,answer,0).toBlob(blob=>download(blob,(puzzle.name||'方塊挑戰')+(answer?'-解答':'-題目')+'.png'))
+  sheet(puzzle,answer,0).toBlob(blob=>download(blob,(puzzle.name||puzzle.title||'方塊挑戰')+(answer?'-解答':'-題目')+'.png'))
 }
 $('pdf').onclick=()=>choosePDF([puzzle])
 function choosePDF(items){
@@ -348,4 +369,47 @@ function choosePDF(items){
       }catch{toast('匯出失敗，請減少題數後重試')}
     },answers?'':'primary'))
   }
+}
+
+$('browse').onclick=()=>browse(false)
+function browse(noMatch){
+  dialog('挑選圖案','<div id="picker"><div class="filters"></div><p></p><div class="tiles"></div></div>')
+  const root=$('picker'), bar=root.firstChild, grid=root.lastChild
+  let theme=config.theme
+  function render(){
+    bar.replaceChildren(...themes.map(t=>button(themeLabel(t),themeLabel(t),()=>{theme=t;render()},t===theme?'active':'')))
+    const entries=matches({...config,theme,level:null})
+    const note=root.querySelector('p')
+    note.textContent=(noMatch?'原設定沒有符合的圖案。':'')+(entries.length?
+      '以下拼法符合零件上限，點選後會套用圖中的難度。':'請調整可用零件或換個主題。')
+    grid.replaceChildren()
+    for(const design of entries.sort((a,b)=>a.level-b.level)){
+      const p=createPuzzle(design,config)
+      const tile=button(p.title+' '+p.moves.length+' 件','',()=>{
+        config.theme=theme
+        config.level=p.level
+        settings()
+        $('modal').close()
+        usePuzzle(p)
+      })
+      const art=canvas(120,120)
+      const ctx=art.getContext('2d')
+      const height=Math.max(...surface(p.moves))
+      const size=Math.min(11,112/height)
+      for(const {i,r,x,y} of p.moves){
+        ctx.fillStyle=colors[p.palette[i]]
+        for(const [a,b] of shapes[i][r].cells){
+          ctx.beginPath()
+          ctx.roundRect(60+(x+a-5)*size,60+(height/2-y-b-1)*size,size-.6,size-.6,1)
+          ctx.fill()
+        }
+      }
+      const info=document.createElement('small')
+      info.textContent=levels[p.level]+' · '+p.moves.length+' 件'
+      tile.append(art,p.title,info)
+      grid.append(tile)
+    }
+    $('modal').scrollTop=0
+  }
+  render()
 }

@@ -16,6 +16,7 @@
 <main id="editor">
 <aside class="card">
 <h2><i data-i="sliders-horizontal"></i>出題設定</h2>
+<div class="chooser"><select id="theme" aria-label="題目主題"></select><button id="browse" class="outline"><i data-i="grid-2x2"></i>挑圖</button></div>
 <h3>難度</h3><div id="levels"></div>
 <div class="row"><h3>可用零件</h3><button id="reset"><i data-i="refresh-ccw"></i>重設</button></div>
 <div id="pieces"></div>
@@ -23,7 +24,7 @@
 </aside>
 <section class="card" id="preview">
 <div class="row tools"><div id="summary"></div><div class="tabs" id="modes"></div><button id="expand" title="放大題目"><i data-i="maximize"></i></button></div>
-<div id="scene"><div id="board"></div></div>
+<div id="scene"><div id="caption"></div><div id="board"></div></div>
 <div id="controls" hidden></div>
 <div class="actions">
 <button id="save" class="primary"><i data-i="bookmark"></i>存入題庫</button>
@@ -36,5 +37,5 @@
 <dialog id="modal"></dialog>
 <div id="notice" role="status" hidden></div>
 <script src="vendor/icons.js"></script><script src="vendor/pdf-lib.min.js"></script>
-<script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script>
+<script src="patterns.js"></script><script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script>
 </body></html>
