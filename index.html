@@ -10,9 +10,16 @@
 <header><div class="nav">
 <h1><svg width="43" height="43" viewBox="0 0 44 44" fill="#7454eb" aria-hidden="true">
 <g transform="rotate(-9 22 22)"><rect x="2" y="22" width="19" height="19" rx="5"/><rect x="23" y="22" width="19" height="19" rx="5" fill="#ffaf27"/><rect x="2" y="1" width="19" height="19" rx="5" fill="#ff646b"/><g fill="#fff" opacity=".45"><circle cx="11.5" cy="10" r="5"/><circle cx="11.5" cy="31" r="5"/><circle cx="32" cy="31" r="5"/></g></g><path d="M32 1Q33 9 42 10Q33 12 32 20Q30 12 22 10Q30 9 32 1" /></svg>方塊小工坊</h1>
-<nav><button id="work" class="active"><i data-i="blocks"></i>出題工作台</button><button id="shelf"><i data-i="book-open"></i>我的題庫 <small id="amount">0</small></button></nav>
+<nav><button id="arcade"><i data-i="monitor-play"></i>像素闖關</button><button id="work" class="active"><i data-i="blocks"></i>出題工作台</button><button id="shelf"><i data-i="book-open"></i>我的題庫 <small id="amount">0</small></button></nav>
 <button id="help"><i data-i="circle-help"></i><span>使用說明</span></button>
 </div></header>
+<main id="adventure" hidden>
+<div class="row arcadeTitle"><h2>像素大冒險</h2><b id="total"></b></div>
+<div id="worlds"></div>
+<div class="row mapInfo"><h3 id="worldName"></h3><button id="worldPdf">匯出 PDF</button></div>
+<div id="stages"></div>
+<div class="row mapFooter"><span id="hint"></span><button id="continue"></button></div>
+</main>
 <main id="editor">
 <aside class="card">
 <h2><i data-i="sliders-horizontal"></i>出題設定</h2>
@@ -23,9 +30,11 @@
 <button id="new" class="primary"><i data-i="dices"></i>產生新題目</button>
 </aside>
 <section class="card" id="preview">
+<div id="stageBar" class="row" hidden></div>
 <div class="row tools"><div id="summary"></div><div class="tabs" id="modes"></div><button id="expand" title="放大題目"><i data-i="maximize"></i></button></div>
 <div id="scene"><div id="caption"></div><div id="board"></div></div>
 <div id="controls" hidden></div>
+<div id="mission" hidden></div>
 <div class="actions">
 <button id="save" class="primary"><i data-i="bookmark"></i>存入題庫</button>
 <button id="png"><i data-i="image"></i>下載圖片</button>
@@ -37,5 +46,5 @@
 <dialog id="modal"></dialog>
 <div id="notice" role="status" hidden></div>
 <script src="vendor/icons.js"></script><script src="vendor/pdf-lib.min.js"></script>
-<script src="patterns.js"></script><script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script>
+<script src="patterns.js"></script><script src="engine.js"></script><script src="draw.js"></script><script src="worlds.js"></script><script src="app.js"></script><script src="adventure.js"></script>
 </body></html>

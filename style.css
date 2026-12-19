@@ -147,3 +147,77 @@ dialog:has(#picker){padding:15px}
 }
 #picker p{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
 #picker p button{color:var(--brand)}
+
+/* 像素闖關 */
+.mapping,.playing{background-color:#181930;background-image:radial-gradient(#393955 1px,transparent 1px);background-size:20px 20px}
+#arcade svg{color:#7256ea}
+#adventure{color:white;margin-top:20px;padding-bottom:22px}
+.arcadeTitle{margin-bottom:16px}
+.arcadeTitle h2{font-size:27px;letter-spacing:2px;text-shadow:3px 3px #644ac9}
+#total,#worlds b{color:#ffe174;font:bold 18px monospace;display:flex;align-items:center;gap:8px}
+#total svg,.cleared svg,.won svg{fill:currentColor}
+#worlds,#stages{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#worlds button{isolation:isolate;overflow:hidden;position:relative;height:150px;display:block;text-align:left;padding:14px 16px;color:white;box-shadow:0 4px #0b0a21;border:3px solid #494c73;border-radius:9px;text-shadow:2px 2px #242344}
+#worlds canvas{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated;z-index:-2}
+#worlds button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(125deg,#141539bd,transparent 72%)}
+#worlds span{font:bold 14px monospace;letter-spacing:1px;position:absolute;top:15px}
+#worlds strong{font-size:23px;position:absolute;left:16px;top:38px}
+#worlds b{position:absolute;bottom:10px;left:14px;font-size:14px;padding:4px 7px;background:#171933cf;border-radius:4px}
+#worlds .current,#worlds button:hover{border-color:#ffdb64;box-shadow:0 4px #b8762a}
+.mapInfo{margin:24px 0 14px}
+.mapInfo h3{font-size:19px}
+#worldPdf,#stageBar button,#mission button{background:#343660;color:white;border-radius:7px;border:2px solid #575887;padding:7px 14px;font-size:14px}
+#stages{grid-template-columns:repeat(5,1fr);gap:14px}
+#stages button{position:relative;display:flex;flex-direction:column;background:#272945;color:white;border:2px solid #44486d;box-shadow:0 4px #101022;border-radius:10px;gap:2px;padding:12px 4px}
+#stages button:hover:not(:disabled),#worldPdf:hover,#mission button:hover,#stageBar button:hover{border-color:#ffc753;background:#36385c}
+#stages span{position:absolute;top:11px;left:12px;font:bold 14px monospace;color:#bbbef1}
+#stages svg{position:absolute;top:10px;right:12px;color:#74779d}
+#stages .cleared svg,#mission .won{color:#ffe065}
+#stages .cleared{border-color:#6ab9a2}
+#stages small{background:none;color:#bfc5ef;font-size:13px}
+#stages canvas{width:clamp(78px,11vh,114px);max-width:75%;margin:5px auto;filter:drop-shadow(0 4px #12142e)}
+.mapFooter{margin-top:23px;gap:10px;color:#c7caec;font-size:15px}
+#continue,#mission button:first-child{color:#292041;background:#ffdc67;border-radius:6px;box-shadow:0 4px #bd7738;padding:11px 24px;font-weight:800;border:none}
+#continue:hover,#mission button:first-child:hover{background:#fff1a1}
+.playing #editor{display:block;max-width:920px;margin-top:16px}
+.playing aside{display:none}
+.playing #preview{background:#262843;border-color:#494d76;border-radius:12px;color:white;gap:12px}
+.playing #summary{color:#dedffa}
+.playing #scene{height:clamp(400px,57vh,720px);flex:none;min-height:0;image-rendering:pixelated}
+.playing #board{image-rendering:auto}
+.playing.focus #scene{flex:1;min-height:300px}
+#stageBar{font-weight:bold;letter-spacing:1px}
+#mission{display:flex;gap:12px;justify-content:center;padding-bottom:5px}
+.playing.focus #stageBar{display:none}
+.playing .actions button{font-size:14px;padding:6px 12px;color:var(--ink)}
+.playing .actions .primary{color:white}
+.playing #mission .won{background:#86edd3;box-shadow:0 4px #298371}
+.playing #controls button{color:var(--ink)}
+.playing #controls .primary{color:white}
+@media(max-width:920px){
+nav button{padding:6px 9px}
+#worlds,#stages{gap:10px}
+#worlds button{height:125px}
+#worlds strong{font-size:19px}
+#stages span{top:6px;left:7px;font-size:12px}
+#stages svg{right:6px;top:5px}
+#stages button{padding-top:22px}
+}
+@media(max-width:705px){
+nav button{font-size:14px;padding:5px 7px;gap:3px}
+#worlds{grid-template-columns:repeat(2,1fr)}
+#worlds button{height:100px;padding:8px}
+#worlds span{top:8px;font-size:12px}
+#worlds strong{top:24px;left:8px;font-size:17px}
+#worlds b{bottom:6px;left:8px;font-size:12px}
+#stages{grid-template-columns:repeat(3,1fr)}
+#stages button{font-size:14px}
+.mapInfo h3{font-size:16px}
+.mapFooter{flex-direction:column}
+#worldPdf{font-size:12px;padding:7px}
+.arcadeTitle h2{font-size:21px}
+.playing #scene{height:min(115vw,55svh)}
+}
+@media(max-width:420px){nav svg,#help span{display:none}nav button{padding:4px 6px}#stages button{padding:20px 2px 7px}}
+.playing #expand{color:var(--ink)}
+.playing #scene{background-size:100% 100%}

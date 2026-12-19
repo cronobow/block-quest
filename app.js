@@ -124,7 +124,7 @@ function show(next){
   else if(mode===1){step=moves.length;replay()}
   else {trial=[];selectPiece(available()[0])}
 }
-$('help').onclick=()=>dialog('使用說明','<p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。寶可夢題庫可挑選不同版本的皮卡丘。原廠沒有黑色，耳尖與眼睛以藍色或留白表示。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
+$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。寶可夢題庫可挑選不同版本的皮卡丘。原廠沒有黑色，耳尖與眼睛以藍色或留白表示。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
 
@@ -201,6 +201,7 @@ function simulate(){
     const m=trial.pop()
     pick=m.i;column=m.x;rotation=m.r;simulate()
   }),button('重新試拼','重來',()=>show(2)))
+  if(won&&stageIndex!==null)completeStage(true)
   paint(trial,false,landing,true)
   $('controls').replaceChildren(won?'拼對了！全部顏色和位置都一樣。':landing?'淡色是目標，半透明是這一件的落點。':'這裡放不下，請移動或拆回。',tray,bar)
 }
@@ -234,6 +235,7 @@ $('save').onclick=()=>{
   }
 }
 function navigate(shelf){
+  leaveArcade()
   stop()
   $('editor').hidden=shelf
   $('library').hidden=!shelf
@@ -396,18 +398,7 @@ function browse(noMatch){
         $('modal').close()
         usePuzzle(p)
       })
-      const art=canvas(120,120)
-      const ctx=art.getContext('2d')
-      const height=Math.max(...surface(p.moves))
-      const size=Math.min(11,112/height)
-      for(const {i,r,x,y} of p.moves){
-        ctx.fillStyle=colors[p.palette[i]]
-        for(const [a,b] of shapes[i][r].cells){
-          ctx.beginPath()
-          ctx.roundRect(60+(x+a-5)*size,60+(height/2-y-b-1)*size,size-.6,size-.6,1)
-          ctx.fill()
-        }
-      }
+      const art=thumbnail(p)
       const info=document.createElement('small')
       info.textContent=levels[p.level]+' · '+p.moves.length+' 件'
       tile.append(art,p.title,info)
@@ -416,4 +407,20 @@ function browse(noMatch){
     $('modal').scrollTop=0
   }
   render()
+}
+
+function thumbnail(p){
+  const art=canvas(120,120)
+  const ctx=art.getContext('2d')
+  const height=Math.max(...surface(p.moves))
+  const size=Math.min(11,112/height)
+  for(const {i,r,x,y} of p.moves){
+    ctx.fillStyle=colors[p.palette[i]]
+    for(const [a,b] of shapes[i][r].cells){
+      ctx.beginPath()
+      ctx.roundRect(60+(x+a-5)*size,60+(height/2-y-b-1)*size,size-.6,size-.6,1)
+      ctx.fill()
+    }
+  }
+  return art
 }
