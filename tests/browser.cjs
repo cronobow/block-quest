@@ -172,6 +172,7 @@ await btn('匯出題庫');await get('只有題目','one.pdf')
 await btn('開啟')
 assert.equal(await ev('puzzle.moves.length'),3)
 await click('#shelf');await btn('刪除題目');await btn('確認刪除')
+await page.waitForFunction(()=>library.length===2)
 assert.equal(await page.locator('article').count(),2)
 await btn('開啟')
 for(const width of [390,320,844,1024]){
