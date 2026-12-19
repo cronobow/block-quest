@@ -24,7 +24,7 @@ function dialog(title,html){
   el.showModal()
 }
 const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:1,theme:''})
-let config={...defaults(),theme:'寶可夢'}, puzzle=createPuzzle(catalog.find(p=>p.title==='皮卡丘'),config), mode=0,step=0
+let config=defaults(), puzzle=createPuzzle(catalog.find(p=>p.title==='小貓咪'),config), mode=0,step=0
 let remembered=kinds.map(k=>k[2])
 function shape(i,color,r=0){
   const {cells,w,h}=shapes[i][r]
@@ -32,7 +32,7 @@ function shape(i,color,r=0){
   return '<span class="shape" style="--tile:'+colors[color]+';grid-template:repeat('+h+','+size+'px)/repeat('+w+','+size+'px)">'+cells.map(([x,y])=>'<b style="grid-area:'+(h-y)+'/'+(x+1)+'"></b>').join('')+'</span>'
 }
 const themes=['',...new Set(catalog.map(p=>p.theme))]
-const themeLabel=t=>t==='寶可夢'?'寶可夢・角色':t||'全部主題'
+const themeLabel=t=>t||'全部主題'
 for(const t of themes)$('theme').add(new Option(themeLabel(t),t))
 $('theme').onchange=()=>{config.theme=$('theme').value;settings()}
 function settings(){
@@ -124,7 +124,7 @@ function show(next){
   else if(mode===1){step=moves.length;replay()}
   else {trial=[];selectPiece(available()[0])}
 }
-$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。寶可夢題庫可挑選不同版本的皮卡丘。原廠沒有黑色，耳尖與眼睛以藍色或留白表示。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
+$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
 
@@ -290,7 +290,7 @@ function renderLibrary(){
     }
     const open=()=>{
       puzzle=p
-      config=structuredClone({level:p.level,palette:p.palette,limits:p.limits,theme:p.attribute?'自然與生活':p.theme||''})
+      config=structuredClone({level:p.level,palette:p.palette,limits:p.limits,theme:catalog.find(d=>d.title===p.title)?.theme||''})
       remembered=p.limits.map((v,i)=>v||kinds[i][2])
       settings()
       navigate(false)

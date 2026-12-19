@@ -34,22 +34,22 @@ function drop(top,i,r,x){
 }
 // 同一輪廓可有多種解法。逐件重播，讓預覽、題庫和解答共用實際落點。
 const designs=typeof module==='undefined'?patterns:require('./patterns')
-const catalog=designs.flatMap(([theme,title,attribute,plans])=>plans.map(plan=>{
+const catalog=designs.flatMap(([theme,title,plans])=>plans.map(plan=>{
   const moves=[],counts=kinds.map(()=>0)
   for(const [i,r,x] of plan){
     const move=drop(surface(moves),i,r,x)
     if(!move||++counts[i]>kinds[i][2])throw Error('圖案超出棋盤或庫存：'+title)
     moves.push(move)
   }
-  return {theme,title,attribute,moves,counts,level:targets.findIndex(t=>moves.length<=t)}
+  return {theme,title,moves,counts,level:targets.findIndex(t=>moves.length<=t)}
 }))
 function matches({limits,level,theme}){
   return catalog.filter(p=>(!theme||p.theme===theme)&&(level==null||p.level===level)
     &&p.counts.every((n,i)=>n<=limits[i]))
 }
 function createPuzzle(design,{palette,limits}){
-  const {theme,title,attribute,moves,level}=design
-  return {theme,title,attribute,moves,level,palette:palette.slice(),limits:limits.slice()}
+  const {theme,title,moves,level}=design
+  return {theme,title,moves,level,palette:palette.slice(),limits:limits.slice()}
 }
 function generate(config,previous,random=Math.random){
   let pool=matches(config)
