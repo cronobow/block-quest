@@ -83,3 +83,20 @@ test('挑圖不重複，出題一輪結束前不重抽，限制會優先於去�
   limits[6]=0
   for(const p of distinctDesigns({limits}))assert.equal(p.counts[6],0)
 })
+test('每張圖案連成一體，平移後同一輪廓不重複命名',()=>{
+  const silhouettes=new Map()
+  for(const {title,moves} of catalog){
+    const points=moves.flatMap(({i,x,y,r})=>shapes[i][r].cells.map(([a,b])=>[x+a,y+b]))
+    const left=Math.min(...points.map(([x])=>x))
+    const cells=new Set(points.map(([x,y])=>y*12+x-left))
+    const key=[...cells].sort((a,b)=>a-b).join(',')
+    if(silhouettes.has(key))assert.equal(silhouettes.get(key),title)
+    silhouettes.set(key,title)
+    const stack=[cells.values().next().value]
+    while(stack.length){
+      const k=stack.pop()
+      if(cells.delete(k))stack.push(k+1,k-1,k+12,k-12)
+    }
+    assert.equal(cells.size,0,title)
+  }
+})
