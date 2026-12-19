@@ -24,7 +24,7 @@ function dialog(title,html){
   el.showModal()
 }
 const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:1})
-let config=defaults(), puzzle=generate(defaults()), mode=0,step=0
+let config=defaults(), puzzle=cottage(defaults()), mode=0,step=0
 let remembered=kinds.map(k=>k[2])
 function shape(i,color,r=0){
   const {cells,w,h}=shapes[i][r]

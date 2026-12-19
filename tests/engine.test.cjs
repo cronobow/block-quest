@@ -34,3 +34,6 @@ test('不同難度、禁用單格、單格限量與任意庫存均能直落重�
     assert.equal(generate({level,limits:kinds.map(()=>0)}),null)
   }
 })
+test('小屋示範題可用原廠庫存拼出',()=>{
+  verify(require('../engine').cottage({limits:kinds.map(k=>k[2]),level:1}))
+})

@@ -41,7 +41,8 @@ function generate(config,random=Math.random){
     while(moves.length<count){
       const top=surface(moves), options=[]
       for(let i=0;i<left.length;i++)if(left[i]){
-        const bias=random()*6+(i===6?3:0)
+        const used=limits[i]-left[i]
+        const bias=random()*6+used*.9+(i===6?3:0)
         for(let r=0;r<[1,2,4,2,4,4,1][i];r++){
           const {cells,w}=shapes[i][r]
           for(let x=0;x<=10-w;x++){
@@ -62,4 +63,18 @@ function generate(config,random=Math.random){
   }
   return null
 }
-if(typeof module!=='undefined')module.exports={generate,shapes,drop,surface,kinds,targets}
+
+// 第一次開啟展示一間小屋，與隨機題使用相同的直落規則。
+function cottage(config){
+  const moves=[]
+  const plan=[
+    [5,3,4],[5,1,4],[2,3,1],[2,1,2],[2,3,6],[2,1,7],
+    [0,0,2],[0,0,6],[6,0,0],[6,0,9],[2,0,0],[2,1,8],
+    [6,0,1],[6,0,8],[1,0,0],[1,0,5],[4,2,1],[4,2,6],
+    [0,0,4],[4,2,2],[4,2,5],[2,3,3],[2,2,5],[0,0,4]
+  ]
+  for(const [i,r,x] of plan)moves.push(drop(surface(moves),i,r,x))
+  return {...config,moves}
+}
+
+if(typeof module!=='undefined')module.exports={generate,shapes,drop,surface,kinds,targets,cottage}
