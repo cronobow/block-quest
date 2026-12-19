@@ -115,3 +115,13 @@ article label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
 input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;flex-shrink:0}
 .pic{width:100%;background:#eff9ff;margin:14px 0}
 .pic canvas{width:100%;max-width:200px}
+#album{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#album b{font-size:14px}
+#album button{padding:6px}
+#library>.row{flex-wrap:wrap;gap:10px}
+#library>.row h2{margin-right:auto}
+@media(max-width:570px){
+#library>.row h2{width:100%}
+#library>.row button{padding:9px;font-size:14px}
+.focus #summary{display:none}
+}

@@ -5,8 +5,8 @@ function canvas(w,h,scale=2){
   el.getContext('2d').scale(scale,scale)
   return el
 }
-function board(p,moves,answer=false,ghost=null,goal=false){
-  const el=canvas(400,540,3), c=el.getContext('2d')
+function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
+  const el=canvas(400,540,scale), c=el.getContext('2d')
   function box(x,y,w,h,r,color){
     c.fillStyle=color
     c.beginPath()

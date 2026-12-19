@@ -28,7 +28,7 @@ let config=defaults(), puzzle=cottage(defaults()), mode=0,step=0
 let remembered=kinds.map(k=>k[2])
 function shape(i,color,r=0){
   const {cells,w,h}=shapes[i][r]
-  const size=w===5?10:12
+  const size=h===5?9:w===5?10:12
   return '<span class="shape" style="--tile:'+colors[color]+';grid-template:repeat('+h+','+size+'px)/repeat('+w+','+size+'px)">'+cells.map(([x,y])=>'<b style="grid-area:'+(h-y)+'/'+(x+1)+'"></b>').join('')+'</span>'
 }
 function settings(){
@@ -77,7 +77,14 @@ $('new').onclick=()=>{
 function paint(moves,answer=false,ghost=null,goal=false){
   $('board').replaceChildren(board(puzzle,moves,answer,ghost,goal))
 }
+let albumReturn=null
 function focusView(enable){
+  if(!enable&&albumReturn){
+    puzzle=albumReturn
+    albumReturn=null
+    $('album').remove()
+    navigate(true)
+  }
   document.body.classList.toggle('focus',enable)
   $('expand').innerHTML=icon(enable?'minimize':'maximize')
   $('expand').title=enable?'縮小畫面':'放大畫面'
@@ -161,7 +168,7 @@ function simulate(){
     const w=shapes[pick][rotation].w
     column=Math.max(0,Math.min(10-w,column))
     landing=drop(surface(trial),pick,rotation,column)
-    for(const i of available())tray.append(button(kinds[i][0],shape(i,puzzle.palette[i])+'×'+remaining(i),()=>selectPiece(i),pick===i?'chosen':''))
+    for(const i of available())tray.append(button(kinds[i][0],shape(i,puzzle.palette[i],i===pick?rotation:0)+'×'+remaining(i),()=>selectPiece(i),pick===i?'chosen':''))
     const place=button('放下',icon('arrow-down')+'放下',()=>{
       trial.push(landing)
       selectPiece(remaining(pick)?pick:available()[0])
@@ -228,7 +235,28 @@ function renderLibrary(){
   }
   const selected=new Set()
   const exportBtn=button('匯出題庫',icon('file-text')+'匯出全部 PDF',()=>choosePDF(library.filter(p=>!selected.size||selected.has(p))),'primary')
-  root.firstChild.append(exportBtn)
+  const slides=button('孩子看題目',icon('monitor-play')+'孩子看題目',()=>{
+    const items=library.filter(p=>!selected.size||selected.has(p))
+    albumReturn=puzzle
+    navigate(false)
+    const album=document.createElement('div')
+    album.id='album'
+    $('expand').before(album)
+    function page(n){
+      puzzle=items[n]
+      show(0)
+      const prev=button('上一題',icon('chevron-left'),()=>page(n-1))
+      const next=button('下一題',icon('chevron-right'),()=>page(n+1))
+      prev.disabled=n===0
+      next.disabled=n===items.length-1
+      const count=document.createElement('b')
+      count.textContent='第 '+(n+1)+' / '+items.length+' 題'
+      album.replaceChildren(prev,count,next)
+    }
+    page(0)
+    focusView(true)
+  },'outline')
+  root.firstChild.append(slides,exportBtn)
   for(const p of library){
     const card=document.createElement('article')
     card.className='card'
@@ -247,7 +275,9 @@ function renderLibrary(){
       navigate(false)
     }
     const pic=button('開啟題目','',open,'pic')
-    pic.append(board(p,p.moves))
+    const thumbnail=canvas(200,270,1.5)
+    thumbnail.getContext('2d').drawImage(board(p,p.moves,false,null,false,1),0,0,200,270)
+    pic.append(thumbnail)
     card.firstChild.after(pic)
     card.lastChild.append(button('開啟','開啟',open),button('刪除題目',icon('trash-2'),()=>{
       dialog('刪除這個題目？','<p></p>')
