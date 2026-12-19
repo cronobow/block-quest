@@ -50,8 +50,11 @@
 
 依主題、難度、庫存從既有拼法中挑選，同樣設定會輪過全部可用圖案再重抽，重整網頁會重新開始。沒有符合的拼法時顯示挑圖選單，保留原題。這是照圖拼的玩法，不使用骰子或消行。允許平面旋轉，不鏡射。先建立一串可從上方垂直放入的落子，再畫出結果，不保證唯一解。模型假設剛性方塊受棋盤導槽限制，未模擬實物摩擦和公差。
 
+更新自製 JS 或 CSS 時，請同步更新 `index.html` 內這批資源的 `?v=` 版本，避免瀏覽器混用不同版本的檔案。
+
 ## 本機驗證
 
+- 安裝 `playwright-core` 並執行 `npx playwright-core install webkit` 後，用 `node tests/ipad-browser.cjs` 驗證 iPad 尺寸下的首頁、配色儲存與重新載入。
 - 使用 Node.js 22 執行 `node --test tests/engine.test.cjs`。測試獨立檢查落下路徑、碰撞、支撐、庫存、旋轉及棋盤邊界。
 - 瀏覽器測試可先安裝 `npm install --no-save --package-lock=false playwright-core`，再執行 `CHROME_PATH="/path/to/chrome" node tests/browser.cjs`。可加上第一個參數指定本機預覽網址。測試採隔離的瀏覽器環境，下載結果位於輸出的暫存目錄。
 - 同一瀏覽器環境執行 `node tests/catalog-browser.cjs` 可模擬觸控完成 40 關，逐一以網頁控制項重播、試拼、拆回全部拼法。
