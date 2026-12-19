@@ -245,3 +245,12 @@ nav button{font-size:14px;padding:5px 7px;gap:3px}
   #controls .moves button{padding:6px 5px;min-width:34px}
   #controls .moves .undo svg{display:none}
 }
+
+#partsOption{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.partsTip,#pdfLayouts small{color:var(--muted);font-size:14px;font-weight:400}
+.partsTip{margin:3px 0 18px 31px}
+#pdfLayouts{display:grid;gap:10px}
+#pdfLayouts button{justify-content:space-between;text-align:left;white-space:normal;border-color:var(--border);padding:12px}
+#pdfLayouts button:hover{border-color:var(--brand)}
+#pdfLayouts small{display:block;padding:0;background:none;margin-top:3px}
+#pdfLayouts svg{color:var(--brand)}

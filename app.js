@@ -23,6 +23,7 @@ function dialog(title,html){
   el.firstChild.append(button('關閉',icon('x'),()=>el.close()))
   el.showModal()
 }
+const colorNames={blue:'藍色',red:'紅色',yellow:'黃色',green:'綠色',purple:'紫色'}
 const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:1,theme:''})
 let config=defaults(), puzzle=createPuzzle(catalog.find(p=>p.title==='小貓咪'),config), mode=0,step=0
 let remembered=kinds.map(k=>k[2])
@@ -58,7 +59,7 @@ function settings(){
     }
     const swatch=button('更改'+name+'顏色',shape(i,config.palette[i]),()=>{
       dialog(name+'的顏色','<p>依手邊的零件選擇顏色，產生新題目後生效。</p><div class="play"></div>')
-      Object.keys(colors).forEach((key,j)=>$('modal').lastChild.append(button(['藍色','紅色','黃色','綠色','紫色'][j],'<span style="background:'+colors[key]+';width:26px;height:26px;border-radius:8px"></span>',()=>{
+      Object.keys(colors).forEach(key=>$('modal').lastChild.append(button(colorNames[key],'<span style="background:'+colors[key]+';width:26px;height:26px;border-radius:8px"></span>',()=>{
         config.palette[i]=key
         settings()
         $('modal').close()
@@ -365,7 +366,43 @@ function renderLibrary(restoreSelection=false){
   }
 }
 
-function sheet(p,answer,n){
+function requiredParts(p){
+  const counts=kinds.map(()=>0)
+  for(const {i} of p.moves)counts[i]++
+  return counts.flatMap((count,i)=>count?[{i,count,color:p.palette[i]}]:[])
+}
+
+function drawParts(c,parts){
+  c.save()
+  c.textAlign='left'
+  c.fillStyle='#292745'
+  c.font='bold 21px sans-serif'
+  c.fillText('所需零件',48,912)
+  const columns=Math.min(4,parts.length)
+  const width=704/columns
+  parts.forEach(({i,count,color},index)=>{
+    const x=48+index%columns*width,y=928+Math.floor(index/columns)*74
+    c.fillStyle='#f4f4fa'
+    c.beginPath()
+    c.roundRect(x,y,width-6,66,9)
+    c.fill()
+    const {cells,w,h}=shapes[i][0]
+    const unit=Math.min(16,58/w)
+    c.fillStyle=colors[color]
+    for(const [a,b] of cells){
+      c.fillRect(x+36+(a-w/2)*unit,y+33+(h/2-b-1)*unit,unit-1,unit-1)
+    }
+    c.fillStyle='#292745'
+    c.font='bold 17px sans-serif'
+    c.fillText(kinds[i][0]+' × '+count,x+73,y+29,width-86)
+    c.fillStyle='#57566c'
+    c.font='16px sans-serif'
+    c.fillText(colorNames[color],x+73,y+51)
+  })
+  c.restore()
+}
+
+function sheet(p,answer,n,includeParts=false){
   const el=canvas(800,1132), c=el.getContext('2d')
   c.fillStyle='white'
   c.fillRect(0,0,800,1132)
@@ -379,10 +416,14 @@ function sheet(p,answer,n){
   text(p.name||p.title||'你能拼出這個圖案嗎？',126,38)
   text(levels[p.level]+'   ·   '+p.moves.length+' 件零件',170,22,'#64647b')
   const diagram=board(p,p.moves,answer)
-  c.drawImage(diagram,85,195,630,850)
+  const parts=includeParts&&!answer?requiredParts(p):[]
+  if(parts.length){
+    c.drawImage(diagram,140,182,520,702)
+    drawParts(c,parts)
+  }else c.drawImage(diagram,85,195,630,850)
   diagram.width=0
   const prompt=answer?'依照數字順序，從上方一件一件放入。':'看看顏色和位置，試著拼出一樣的圖案！'
-  text(prompt,1080,22)
+  if(!parts.length)text(prompt,1080,22)
   return el
 }
 function download(blob,name){
@@ -398,34 +439,49 @@ $('png').onclick=()=>{
 }
 $('pdf').onclick=()=>choosePDF([puzzle])
 let exporting=false
+function pdfPages(items,layout){
+  const questions=items.map((p,n)=>({p,n,answer:false}))
+  const answers=questions.map(q=>({...q,answer:true}))
+  if(layout==='duplex')return questions.flatMap((q,n)=>[q,answers[n]])
+  return layout==='append'?questions.concat(answers):questions
+}
+
 function choosePDF(items,filename='方塊小工坊'){
   if(exporting)return toast('正在匯出 PDF，請稍候')
-  dialog('匯出 PDF','<p>共 '+items.length+' 題，每張 A4 一題。</p><div class="play"></div>')
-  const bar=$('modal').lastChild
-  for(const answers of [false,true]){
-    const label=answers?'解答附在最後':'只有題目'
-    bar.append(button(label,label,async()=>{
+  dialog('匯出 PDF','<p>共 '+items.length+' 題，每頁 A4 一題。選擇排版後即下載。</p>'+
+    '<label id="partsOption"><input type="checkbox">列出所需零件</label>'+
+    '<p class="partsTip">在每張題目下方列出零件圖示、顏色和數量。</p><div id="pdfLayouts"></div>')
+  const parts=$('partsOption').firstChild
+  const layouts=[
+    ['duplex','解答印在反面','每題後接解答。列印時請選雙面、長邊翻頁。'],
+    ['append','解答附在最後','先印全部題目，再依序列出解答。'],
+    ['questions','只有題目','給孩子單獨練習，不含解答。']
+  ]
+  for(const [layout,label,tip] of layouts){
+    $('pdfLayouts').append(button(label,'<span>'+label+'<small>'+tip+'</small></span>'+icon('download'),()=>{
       $('modal').close()
-      try{
-        exporting=true
-        const doc=await PDFLib.PDFDocument.create()
-        for(const answer of answers?[false,true]:[false]){
-          for(const [n,p] of items.entries()){
-            toast('正在匯出'+(answer?'解答':'題目')+' '+(n+1)+' / '+items.length)
-            // 每頁之間交還主執行緒，避免大量頁面等待瀏覽器的閒置編碼排程。
-            await new Promise(resolve=>setTimeout(resolve,0))
-            const el=sheet(p,answer,n)
-            const img=await doc.embedJpg(el.toDataURL('image/jpeg',.91))
-            el.width=el.height=0
-            doc.addPage([595,842]).drawImage(img,{x:0,y:0,width:595,height:842})
-          }
-        }
-        download(new Blob([await doc.save()],{type:'application/pdf'}),filename+'-'+(answers?'題庫與解答':'題庫')+'.pdf')
-        toast('已產生 PDF')
-      }catch{toast('匯出失敗，請減少題數後重試')}
-      finally{exporting=false}
-    },answers?'':'primary'))
+      exportPDF(pdfPages(items,layout),parts.checked,filename+'-'+label+(parts.checked?'-含零件清單':'')+'.pdf')
+    }))
   }
+}
+
+async function exportPDF(pages,includeParts,filename){
+  try{
+    exporting=true
+    const doc=await PDFLib.PDFDocument.create()
+    for(const [index,{p,n,answer}] of pages.entries()){
+      toast('正在匯出 PDF　第 '+(index+1)+' / '+pages.length+' 頁')
+      // 每頁之間交還主執行緒，避免大量頁面等待瀏覽器的閒置編碼排程。
+      await new Promise(resolve=>setTimeout(resolve,0))
+      const el=sheet(p,answer,n,includeParts)
+      const img=await doc.embedJpg(el.toDataURL('image/jpeg',.91))
+      el.width=el.height=0
+      doc.addPage([595,842]).drawImage(img,{x:0,y:0,width:595,height:842})
+    }
+    download(new Blob([await doc.save()],{type:'application/pdf'}),filename)
+    toast('已產生 PDF')
+  }catch{toast('匯出失敗，請減少題數後重試')}
+  finally{exporting=false}
 }
 
 $('browse').onclick=()=>browse(false)
