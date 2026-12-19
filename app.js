@@ -90,7 +90,11 @@ function focusView(enable){
   $('expand').title=enable?'縮小畫面':'放大畫面'
 }
 $('expand').onclick=()=>focusView(!document.body.classList.contains('focus'))
-document.addEventListener('keydown',e=>{if(e.key==='Escape')focusView(false)})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')focusView(false)
+  if(albumReturn&&e.key==='ArrowLeft')$('album').firstChild.click()
+  if(albumReturn&&e.key==='ArrowRight')$('album').lastChild.click()
+})
 let timer
 function stop(){clearInterval(timer);timer=null}
 function show(next){
