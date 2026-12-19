@@ -108,3 +108,10 @@ main{margin:14px auto}
 #controls .play{margin-top:8px}
 #controls .shape{zoom:.7}
 #controls .play:first-of-type button{height:42px}
+#name{display:block;width:100%;padding:10px;border:1px solid #9993b7;border-radius:9px;margin:8px 0 20px}
+form{margin-top:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(248px,100%),1fr));gap:18px}
+article label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;flex-shrink:0}
+.pic{width:100%;background:#eff9ff;margin:14px 0}
+.pic canvas{width:100%;max-width:200px}

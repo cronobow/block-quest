@@ -178,3 +178,85 @@ function simulate(){
   paint(trial,false,landing,true)
   $('controls').replaceChildren(won?'拼對了！全部顏色和位置都一樣。':landing?'淡色是目標，半透明是這一件的落點。':'這裡放不下，請移動或拆回。',tray,bar)
 }
+
+const storageKey='block-puzzles-v1'
+let library=[]
+try{
+  const stored=JSON.parse(localStorage.getItem(storageKey)||'[]')
+  if(!Array.isArray(stored))throw Error()
+  library=stored
+}catch{toast('無法讀取瀏覽器題庫，請檢查網站儲存權限')}
+function updateCount(){$('amount').textContent=library.length}
+updateCount()
+function persist(items){
+  try{localStorage.setItem(storageKey,JSON.stringify(items))}
+  catch{toast('存檔失敗，請確認瀏覽器儲存權限及剩餘空間');return false}
+  library=items
+  updateCount()
+  return true
+}
+$('save').onclick=()=>{
+  dialog('存入題庫','<form><label>題目名稱<input id="name" maxlength="28" required></label><button class="primary">儲存</button></form>')
+  $('name').value='方塊挑戰 '+(library.length+1)
+  $('name').select()
+  $('modal').querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    const name=$('name').value.trim()
+    if(!name)return
+    $('modal').close()
+    if(persist([{...puzzle,name},...library]))toast('已儲存「'+name+'」')
+  }
+}
+function navigate(shelf){
+  stop()
+  $('editor').hidden=shelf
+  $('library').hidden=!shelf
+  $('work').classList.toggle('active',!shelf)
+  $('shelf').classList.toggle('active',shelf)
+  window.scrollTo(0,0)
+  if(shelf)renderLibrary()
+  else show(0)
+}
+$('work').onclick=()=>navigate(false)
+$('shelf').onclick=()=>navigate(true)
+function renderLibrary(){
+  const root=$('library')
+  root.innerHTML='<div class="row"><h2>我的題庫</h2></div><p>題目只存在這個瀏覽器裡。</p><div class="grid"></div>'
+  if(!library.length){
+    root.lastChild.innerHTML='<div class="card">還沒有存檔，先到出題工作台存一題吧！</div>'
+    return
+  }
+  const selected=new Set()
+  const exportBtn=button('匯出題庫',icon('file-text')+'匯出全部 PDF',()=>choosePDF(library.filter(p=>!selected.size||selected.has(p))),'primary')
+  root.firstChild.append(exportBtn)
+  for(const p of library){
+    const card=document.createElement('article')
+    card.className='card'
+    card.innerHTML='<label><input type="checkbox"><strong></strong></label><div class="row"><small>'+levels[p.level]+' · '+p.moves.length+' 件</small></div>'
+    card.querySelector('strong').textContent=p.name
+    card.querySelector('input').onchange=e=>{
+      if(e.target.checked)selected.add(p)
+      else selected.delete(p)
+      exportBtn.innerHTML=icon('file-text')+(selected.size?'匯出 '+selected.size+' 題 PDF':'匯出全部 PDF')
+    }
+    const open=()=>{
+      puzzle=p
+      config=structuredClone({level:p.level,palette:p.palette,limits:p.limits})
+      remembered=p.limits.map((v,i)=>v||kinds[i][2])
+      settings()
+      navigate(false)
+    }
+    const pic=button('開啟題目','',open,'pic')
+    pic.append(board(p,p.moves))
+    card.firstChild.after(pic)
+    card.lastChild.append(button('開啟','開啟',open),button('刪除題目',icon('trash-2'),()=>{
+      dialog('刪除這個題目？','<p></p>')
+      $('modal').querySelector('p').textContent=p.name
+      $('modal').append(button('確認刪除','確認刪除',()=>{
+        $('modal').close()
+        if(persist(library.filter(other=>other!==p)))renderLibrary()
+      },'outline'))
+    }))
+    root.lastChild.append(card)
+  }
+}
