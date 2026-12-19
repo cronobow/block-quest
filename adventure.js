@@ -15,11 +15,12 @@ const countDone=w=>w.titles.filter(t=>completed.has(t)).length
 const stageNumber=n=>(worldIndex+1)+'-'+String(n+1).padStart(2,'0')
 function levelList(){
   const pool=matches({...config,theme:null,level:null}).sort((a,b)=>a.level-b.level||a.moves.length-b.moves.length)
-  return worlds[worldIndex].titles.map((title,n)=>{
-    const design=pool.find(p=>p.title===title)
-    if(!design)return null
-    return {...createPuzzle(design,config),name:stageNumber(n)+'  '+title}
-  })
+  // 先選每張圖最容易的可行拼法，再依本盒配色後的難度編號。
+  return worlds[worldIndex].titles
+    .map(title=>pool.find(p=>p.title===title))
+    .filter(Boolean)
+    .sort((a,b)=>a.level-b.level)
+    .map((design,n)=>({...createPuzzle(design,config),name:stageNumber(n)+'  '+design.title}))
 }
 function leaveArcade(){
   if(stageIndex!==null&&document.body.classList.contains('focus'))focusView(false)
@@ -41,7 +42,9 @@ function mapView(){
   $('work').classList.remove('active')
   $('shelf').classList.remove('active')
   $('arcade').classList.add('active')
-  const world=worlds[worldIndex], list=levelList()
+  const world=worlds[worldIndex], playable=levelList()
+  const titles=playable.map(p=>p.title)
+  const unavailable=world.titles.filter(title=>!titles.includes(title))
   const total=worlds.reduce((s,w)=>s+countDone(w),0)
   $('total').innerHTML=icon('star')+' '+total+' / 40'
   $('worlds').replaceChildren(...worlds.map((w,i)=>{
@@ -54,8 +57,8 @@ function mapView(){
     return tab
   }))
   $('worldName').textContent=world.name+'　'+countDone(world)+' / 10'
-  $('stages').replaceChildren(...world.titles.map((title,n)=>{
-    const p=list[n],done=completed.has(title)
+  $('stages').replaceChildren(...[...titles,...unavailable].map((title,n)=>{
+    const p=playable[n],done=completed.has(title)
     const tile=button(stageNumber(n)+' '+title,'<span>'+stageNumber(n)+'</span>'+icon('star',17),()=>playStage(n),done?'cleared':'')
     tile.append(thumbnail(p||createPuzzle(catalog.find(d=>d.title===title),defaults())),title)
     const label=document.createElement('small')
@@ -66,7 +69,6 @@ function mapView(){
     tile.disabled=!p
     return tile
   }))
-  const playable=list.filter(Boolean)
   $('worldLevels').replaceChildren(...levels.map((name,level)=>{
     const badge=document.createElement('span')
     badge.dataset.level=level
@@ -77,7 +79,7 @@ function mapView(){
   $('worldPdf').disabled=!playable.length
   $('worldPdf').innerHTML=icon('file-text')+'匯出 '+playable.length+' 關 PDF'
   $('worldPdf').onclick=()=>choosePDF(playable,world.name)
-  const next=list.findIndex(p=>p&&!completed.has(p.title))
+  const next=playable.findIndex(p=>!completed.has(p.title))
   $('continue').textContent=!playable.length?'調整零件':next>=0?'▶  挑戰 '+stageNumber(next):'▶  下一個世界'
   $('continue').onclick=()=>{
     if(!playable.length){
@@ -109,8 +111,8 @@ function playStage(n){
   window.scrollTo(0,0)
 }
 function missionBar(){
-  const n=stageIndex, done=completed.has(puzzle.title),list=levelList()
-  const next=list.findIndex((p,i)=>i>n&&p)
+  const done=completed.has(puzzle.title)
+  const next=stageIndex+1<levelList().length?stageIndex+1:-1
   const action=button(done?'取消完成':'拼好了',icon('star')+(done?'已完成':'拼好了'),()=>completeStage(!done),done?'won':'')
   const forward=button(next<0?'回到地圖':'下一關',next<0?'回到地圖':'下一關 '+icon('chevron-right'),()=>next<0?mapView():playStage(next))
   $('mission').replaceChildren(action,forward)
@@ -133,7 +135,7 @@ async function completeStage(done){
   }
   if(done&&stageIndex!==null&&puzzle.title===title){
     const total=worlds.reduce((s,w)=>s+countDone(w),0)
-    toast(total===40?'★ 40 關全部完成！':countDone(worlds[worldIndex])===10?'★ 這個世界全部完成！':'★ 拼對了！獲得一顆星')
+    toast(total===40?'★ 40 關全部完成！':countDone(worlds[worldIndex])===10?'★ 這個世界全部完成！':'★ 完成這一關！獲得一顆星')
   }
 }
 $('arcade').onclick=()=>{mapView();window.scrollTo(0,0)}

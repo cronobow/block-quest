@@ -24,29 +24,23 @@ function dialog(title,html){
   el.showModal()
 }
 const colorNames={blue:'藍色',red:'紅色',yellow:'黃色',green:'綠色',purple:'紫色'}
-const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:0,theme:'',missing:kinds.map(()=>0),stock:kinds.map(()=>({}))})
+const defaults=()=>({limits:kinds.map(k=>k[2]),palette:kinds.map(k=>k[1]),level:0,theme:'',stock:kinds.map(()=>({}))})
 const boxKey='block-box-v1'
-function boxConfig(stock,exact,missing){
-  const next={...defaults(),stock,exact,missing}
-  next.limits=pieceLimits(next)
-  return next
+function boxConfig(stock){
+  return {...defaults(),stock,exact:true,limits:stock.map(stockTotal)}
+}
+function validStock(stock){
+  return stock.length===kinds.length&&stock.every(row=>row&&Object.keys(colors).every(key=>
+    row[key]==null||Number.isSafeInteger(row[key])&&row[key]>=0))&&
+    Number.isSafeInteger(stock.reduce((sum,row)=>sum+stockTotal(row),0))
 }
 function readBox(){
   try{
     const saved=JSON.parse(localStorage.getItem(boxKey))
     if(!saved)return defaults()
-    const stock=kinds.map(([, ,max],i)=>{
-      const row=saved.stock[i]
-      if(!Object.keys(colors).every(key=>row[key]==null||Number.isInteger(row[key])&&row[key]>=0)
-        ||stockTotal(row)>max)throw Error()
-      return row
-    })
-    const missing=kinds.map(([, ,max],i)=>{
-      const n=saved.missing?.[i]??0
-      if(!Number.isInteger(n)||n<0||n+stockTotal(stock[i])>max)throw Error()
-      return n
-    })
-    return boxConfig(stock,saved.exact===true,missing)
+    if(!Array.isArray(saved.stock)||!validStock(saved.stock))throw Error()
+    if(saved.exact===false&&!saved.stock.some(stockTotal))return defaults()
+    return boxConfig(saved.stock)
   }catch{
     toast('無法讀取本盒配色，先使用參考色')
     return defaults()
@@ -86,25 +80,20 @@ function editColors(i){
   }))
 }
 function editBox(){
-  dialog('本盒配色','<p>少了零件可只填「缺件」。若要指定配色，請填現有的各色件數，已遺失的不用再算進去。</p><div id="boxGrid"></div><label class="boxMode"><input type="checkbox" id="exact">只用已登記的零件出題</label><div id="boxHint" class="tip"></div><div class="row boxFooter"><b id="boxTotal"></b><button id="applyBox" class="primary">儲存並套用</button></div>')
+  dialog('本盒配色','<p>填入各色現有件數，空白算 0。可合併多盒，出題只用表內的零件。</p><div id="boxGrid"></div><div id="boxHint" class="tip"></div><div class="row boxFooter"><b id="boxTotal"></b><button id="applyBox" class="primary">儲存並套用</button></div>')
   const draft=config.stock.map(row=>({...row}))
-  const missing=config.missing.slice()
   const grid=$('boxGrid')
-  $('exact').checked=config.exact??false
-  grid.innerHTML='<b>形狀</b>'+Object.keys(colors).map(key=>'<b><i style="background:'+colors[key]+'"></i>'+colorNames[key][0]+'</b>').join('')+'<b>缺件</b><b>可用</b>'
-  const totals=kinds.map(([name,,max],i)=>{
+  grid.innerHTML='<b>形狀</b>'+Object.keys(colors).map(key=>'<b><i style="background:'+colors[key]+'"></i>'+colorNames[key][0]+'</b>').join('')+'<b>合計</b>'
+  const totals=kinds.map(([name],i)=>{
     const label=document.createElement('span')
     label.textContent=name
     grid.append(label)
-    for(const key of [...Object.keys(colors),'missing']){
-      const lost=key==='missing'
+    for(const key of Object.keys(colors)){
       const input=document.createElement('input')
-      Object.assign(input,{type:'number',inputMode:'numeric',min:0,max,value:(lost?missing[i]:draft[i][key])||'',placeholder:'0'})
-      input.setAttribute('aria-label',name+(lost?'缺件數':colorNames[key]+'件數'))
-      if(lost)input.className='lost'
+      Object.assign(input,{type:'number',inputMode:'numeric',min:0,value:draft[i][key]||'',placeholder:'0'})
+      input.setAttribute('aria-label',name+colorNames[key]+'件數')
       input.oninput=()=>{
-        if(lost)missing[i]=+input.value
-        else draft[i][key]=+input.value
+        draft[i][key]=+input.value
         update()
       }
       grid.append(input)
@@ -114,28 +103,21 @@ function editBox(){
     return total
   })
   function update(){
-    let invalid=!!grid.querySelector('input:invalid')
-    const exact=$('exact').checked
-    const next=boxConfig(draft,exact,missing)
-    totals.forEach((el,i)=>{
-      const over=stockTotal(draft[i])+missing[i]>kinds[i][2]
-      el.textContent=over?'超量':next.limits[i]+'/'+kinds[i][2]
-      el.classList.toggle('over',over)
-      if(over)invalid=true
-    })
+    const invalid=!!grid.querySelector('input:invalid')||!validStock(draft)
+    const next=boxConfig(draft)
+    totals.forEach((el,i)=>el.textContent=next.limits[i])
     const count=invalid?0:distinctDesigns(next).length
-    const sum=values=>values.reduce((a,b)=>a+b,0)
-    $('boxTotal').textContent=invalid?'請修正數量':sum(next.limits)+' / 78 件'
-    $('boxHint').textContent=invalid?'請填入非負整數，各色加上缺件不能超過盒裝數量。':
-      '缺 '+sum(missing)+' 件。'+(exact?'只用已填顏色。':'未填顏色可用示意色。')+
-      (count?'可拼 '+count+' 個圖案。':'目前只能用題庫模擬。')
+    $('boxTotal').textContent=invalid?'請修正數量':next.limits.reduce((a,b)=>a+b,0)+' 件'
+    $('boxHint').textContent=invalid?'請填入有效的非負整數。':
+      count?'可拼 '+count+' 個圖案。':'目前沒有可拼的圖案，可到題庫看題目與解答。'
     $('applyBox').disabled=invalid
   }
-  $('exact').onchange=update
-  $('applyBox').onclick=()=>{
-    const next=boxConfig(draft,$('exact').checked,missing)
+  function apply(next){
     const nextPuzzle=firstPuzzle(next,puzzle?.title)
-    try{localStorage.setItem(boxKey,JSON.stringify({stock:draft,exact:next.exact,missing}))}
+    try{
+      if(next.exact)localStorage.setItem(boxKey,JSON.stringify({stock:next.stock}))
+      else localStorage.removeItem(boxKey)
+    }
     catch{toast('儲存失敗，本次設定僅在目前頁面有效')}
     config=next
     remembered=config.limits.slice()
@@ -143,18 +125,21 @@ function editBox(){
     settings()
     usePuzzle(nextPuzzle)
   }
+  $('applyBox').onclick=()=>apply(boxConfig(draft))
+  if(config.exact)$('boxHint').after(button('恢復預設庫存','恢復預設庫存',()=>{
+    if(confirm('清除已儲存的配色，恢復預設 78 件庫存？'))apply(defaults())
+  },'outline'))
   update()
 }
 $('box').onclick=editBox
 function settings(){
-  const lost=config.missing.reduce((a,b)=>a+b,0)
-  $('stockHint').textContent=(lost?'已扣除 '+lost+' 件缺件。':'')+(config.exact?'只用已登記的配色。':'顏色僅供參考，點圖示可換色。')
+  $('stockHint').textContent=config.exact?'只用已登記的配色。':'顏色僅供參考，點圖示可換色。'
   $('box').classList.toggle('active',!!config.exact)
   $('theme').value=config.theme
   updatePoolCount()
   $('levelHint').textContent=levelHints[config.level]
   $('levels').replaceChildren(...levels.map((name,i)=>button(name+'，'+levelHints[i],'<span>'+icon('star',16).repeat(i+1)+'</span>'+name,()=>{config.level=i;settings()},i===config.level?'active':'')))
-  const caps=pieceLimits({...config,limits:defaults().limits})
+  const caps=config.exact?config.stock.map(stockTotal):defaults().limits
   $('pieces').replaceChildren(...kinds.map(([name],i)=>{
     const max=caps[i]
     let n=config.limits[i]
@@ -210,9 +195,9 @@ function usePuzzle(next){
   show(0)
   $('preview').scrollIntoView({block:'nearest'})
 }
-function paint(moves,answer=false,ghost=null,goal=false){
+function paint(moves,answer=false){
   const previous=$('board').firstChild
-  $('board').replaceChildren(board(puzzle,moves,answer,ghost,goal,Math.min(3,Math.max(2,devicePixelRatio))))
+  $('board').replaceChildren(board(puzzle,moves,answer,Math.min(3,Math.max(2,devicePixelRatio))))
   if(previous)previous.width=0
 }
 let albumReturn=null
@@ -233,13 +218,6 @@ $('expand').onclick=()=>focusView(!document.body.classList.contains('focus'))
 document.addEventListener('keydown',e=>{
   if($('modal').open)return
   if(e.key==='Escape')focusView(false)
-  if(mode===2&&!$('editor').hidden&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
-    const name={ArrowLeft:'左移',ArrowRight:'右移',ArrowUp:'旋轉',ArrowDown:'放下'}[e.key]
-    if(name){
-      e.preventDefault()
-      if(!e.repeat||name==='左移'||name==='右移')$('controls').querySelector('[aria-label="'+name+'"]')?.click()
-    }
-  }
   if(albumReturn&&e.key==='ArrowLeft')$('album').firstChild.click()
   if(albumReturn&&e.key==='ArrowRight')$('album').lastChild.click()
 })
@@ -255,15 +233,13 @@ function show(next){
   caption.hidden=!puzzle.title
   caption.textContent=puzzle.title||''
   $('summary').innerHTML='<span>'+levels[level]+'</span>'+moves.length+' 件零件'
-  $('modes').replaceChildren(...['題目','解答','模擬'].map((s,i)=>button(s,icon(['grid-2x2','lightbulb','play'][i],17)+s,()=>show(i),mode===i?'active':'')))
+  $('modes').replaceChildren(...['題目','解答'].map((s,i)=>button(s,icon(['grid-2x2','lightbulb'][i],17)+s,()=>show(i),mode===i?'active':'')))
   $('controls').hidden=mode===0
   $('controls').replaceChildren()
   if(!mode)paint(moves)
-  else if(mode===1){step=moves.length;replay()}
-  else if(trialPuzzle===puzzle)simulate()
-  else restartTrial()
+  else{step=moves.length;replay()}
 }
-$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>自由出題</b>　選主題和難度，或按「挑圖」直接選。簡單最多 8 件、6 層、1 件局部懸空，同色最多連 2 件。中等最多 14 件、10 層、3 件局部懸空，同色最多連 3 件。超過就列為困難。同色只算上下左右接在一起的零件。預設配色僅供參考。打開「本盒配色」登記各色件數，勾選「只用已登記的零件出題」即可依實物配色。若有零件遺失，填寫缺件數即可扣除，不必逐色清點。重設會還原已儲存的盒裝設定。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標，虛線是落點。顏色不限。鍵盤左右移動、上鍵旋轉、下鍵放下。</p><p><b>我的題庫</b>　按「開始玩」可直接試拼。缺件時會找相同輪廓的其他拼法，仍不足則用虛擬零件模擬。存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
+$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」收集星星。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>自由出題</b>　選主題和難度，或按「挑圖」直接選。簡單最多 8 件、6 層、1 件局部懸空，同色最多連 2 件。中等最多 14 件、10 層、3 件局部懸空，同色最多連 3 件。超過就列為困難。同色只算上下左右接在一起的零件。預設配色僅供參考。在「本盒配色」填入各色現有件數，空白算 0，可合併多盒。儲存後只用登記的零件出題。重設會還原已儲存的盒裝設定。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。</p><p><b>我的題庫</b>　缺件時會找相同輪廓的其他拼法，仍不足時可查看原題和解答。存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
 
@@ -307,68 +283,8 @@ function replay(){
   $('controls').append(guide,num,' ',seek,bar)
   frame()
 }
-let trial=[],pick,rotation,column,trialPuzzle
-function restartTrial(){
-  trialPuzzle=puzzle
-  trial=[]
-  selectPiece(available()[0])
-}
-function available(){
-  return kinds.map((_,i)=>i).filter(i=>remaining(i)>0)
-}
-function remaining(i){
-  return puzzle.limits[i]-trial.filter(m=>m.i===i).length
-}
-function selectPiece(i){
-  pick=i
-  rotation=0
-  column=i==null?0:Math.floor((10-shapes[i][0].w)/2)
-  simulate()
-}
 function cellsOf(moves){
   return moves.flatMap(({i,x,y,r})=>shapes[i][r].cells.map(([a,b])=>[x+a,y+b].join(','))).sort().join('|')
-}
-function nextColor(i){
-  const used=trial.filter(m=>m.i===i).length
-  const next=puzzle.moves.filter(m=>m.i===i)[used]
-  if(next)return moveColor(next,puzzle.palette)
-  if(puzzle.exact){
-    const row=puzzle.stock[i]
-    return Object.keys(colors).find(key=>row[key]>trial.filter(m=>m.i===i&&m.color===key).length)
-  }
-  return puzzle.palette[i]
-}
-function simulate(){
-  const tray=document.createElement('div'),bar=document.createElement('div')
-  bar.className='play moves'
-  tray.className='play tray'
-  const won=cellsOf(trial)===cellsOf(puzzle.moves)
-  let landing=null
-  if(pick!=null&&!won){
-    const w=shapes[pick][rotation].w
-    column=Math.max(0,Math.min(10-w,column))
-    landing=drop(surface(trial),pick,rotation,column)
-    if(landing)landing.color=nextColor(pick)
-    for(const i of available())tray.append(button(kinds[i][0],shape(i,nextColor(i),i===pick?rotation:0)+'×'+remaining(i),()=>selectPiece(i),pick===i?'chosen':''))
-    const place=button('放下',icon('arrow-down')+'放下',()=>{
-      trial.push(landing)
-      if(stageIndex!==null&&cellsOf(trial)===cellsOf(puzzle.moves))completeStage(true)
-      selectPiece(remaining(pick)?pick:available()[0])
-    },'primary')
-    place.disabled=!landing
-    if(!landing)place.title='超出棋盤上緣'
-    bar.append(button('左移',icon('arrow-left'),()=>{column--;simulate()}),
-      button('旋轉',icon('rotate-cw'),()=>{rotation=(rotation+1)%4;simulate()}),
-      button('右移',icon('arrow-right'),()=>{column++;simulate()}),place)
-  }
-  if(trial.length)bar.append(button('拆回一件',icon('undo-2')+'拆回',()=>{
-    const m=trial.pop()
-    pick=m.i;column=m.x;rotation=m.r;simulate()
-  },'undo'),button('重新試拼','重來',restartTrial))
-
-  paint(trial,false,landing,true)
-  const hint=won?'拼對了！輪廓完全一樣。':landing?'淡色是目標，虛線是落點。顏色不限。':pick==null?'零件用完了，請拆回或重來。':'這裡放不下，請移動或拆回。'
-  $('controls').replaceChildren(hint,tray,bar)
 }
 
 const storageKey='block-puzzles-v1'
@@ -458,7 +374,7 @@ $('save').onclick=()=>{
     persist(items=>[item,...items]).then(ok=>{if(ok)toast('已儲存「'+name+'」')})
   }
 }
-// 題庫試玩不覆寫原存檔，也不把當時的庫存套回本盒。
+// 題庫預覽不覆寫原存檔，也不把當時的庫存套回本盒。
 function libraryPlan(p){
   const counts=kinds.map(()=>0)
   for(const m of p.moves)counts[m.i]++
@@ -479,7 +395,7 @@ function libraryPlan(p){
     const game=createPuzzle(d,config)
     if(game)return {game:{...game,name:p.name},note:'已換拼法'}
   }
-  return {game:p,note:'缺件，僅供模擬',virtual:true}
+  return {game:p,note:'缺件，顯示原題',unavailable:true}
 }
 let libraryReturn=null
 function leaveLibraryGame(){
@@ -489,7 +405,7 @@ function leaveLibraryGame(){
   $('libraryBar').hidden=true
   document.body.classList.remove('libraryGame')
 }
-function playLibrary({game,note},simulateNow=true){
+function previewLibrary({game,note}){
   navigate(false)
   libraryReturn={puzzle}
   puzzle=game
@@ -498,7 +414,7 @@ function playLibrary({game,note},simulateNow=true){
   $('work').classList.remove('active')
   $('libraryBar').hidden=false
   $('libraryBar').replaceChildren(button('回到題庫',icon('chevron-left')+'回到題庫',()=>navigate(true,true),'outline'),note)
-  show(simulateNow?2:0)
+  show(0)
 }
 function navigate(shelf,restoreSelection=false){
   leaveLibraryGame()
@@ -520,10 +436,10 @@ function renderLibrary(restoreSelection=false){
   if(!restoreSelection)selected.clear()
   else for(const id of selected)if(!library.some(p=>itemKey(p)===id))selected.delete(id)
   const root=$('library')
-  root.innerHTML='<div class="row"><h2>我的題庫</h2></div><p>題目只存在這個瀏覽器裡。缺件時可以用虛擬零件玩。</p><div class="grid"></div>'
-  root.firstChild.append(button('玩內建題庫',icon('blocks')+'玩內建題庫',()=>browse(false,true),'outline'))
+  root.innerHTML='<div class="row"><h2>我的題庫</h2></div><p>題目只存在這個瀏覽器裡。缺件時仍可查看原題和解答。</p><div class="grid"></div>'
+  root.firstChild.append(button('瀏覽內建題庫',icon('blocks')+'瀏覽內建題庫',()=>browse(false,true),'outline'))
   if(!library.length){
-    root.lastChild.innerHTML='<div class="card">還沒有存檔。可以直接玩內建題庫，或到「自由出題」存一題。</div>'
+    root.lastChild.innerHTML='<div class="card">還沒有存檔。可以直接瀏覽內建題庫，或到「自由出題」存一題。</div>'
     return
   }
   const plans=new Map(library.map(p=>[p,libraryPlan(p)]))
@@ -568,16 +484,16 @@ function renderLibrary(restoreSelection=false){
       updateExport()
     }
     const open=()=>{
-      if(plan.virtual)return playLibrary(plan,false)
+      if(plan.unavailable)return previewLibrary(plan)
       puzzle=game
       navigate(false)
     }
     const pic=button('開啟題目','',open,'pic')
     const thumbnail=canvas(200,270,1.5)
-    thumbnail.getContext('2d').drawImage(board(game,game.moves,false,null,false,1),0,0,200,270)
+    thumbnail.getContext('2d').drawImage(board(game,game.moves,false,1),0,0,200,270)
     pic.append(thumbnail)
     card.firstChild.after(pic)
-    card.lastChild.append(button('開始玩','開始玩',()=>playLibrary(plan),'primary'),button('開啟','開啟',open),button('刪除題目',icon('trash-2'),()=>{
+    card.lastChild.append(button('開啟','開啟',open,'primary'),button('刪除題目',icon('trash-2'),()=>{
       dialog('刪除這個題目？','<p></p>')
       $('modal').querySelector('p').textContent=p.name
       $('modal').append(button('確認刪除','確認刪除',()=>{
@@ -721,9 +637,9 @@ async function exportPDF(pages,includeParts,filename){
 }
 
 $('browse').onclick=()=>browse(false)
-function browse(noMatch,play=false){
-  const source=play?defaults():config
-  const games=play?catalog.map(d=>libraryPlan(createPuzzle(d,source))):[]
+function browse(noMatch,fromLibrary=false){
+  const source=fromLibrary?defaults():config
+  const games=fromLibrary?catalog.map(d=>libraryPlan(createPuzzle(d,source))):[]
   dialog('挑選圖案','<div id="picker"><div class="filters"></div><div class="difficulty"></div><p></p><div class="tiles"></div></div>')
   const root=$('picker'), bar=root.firstChild, grid=root.lastChild
   let theme=source.theme,level=null
@@ -731,22 +647,22 @@ function browse(noMatch,play=false){
     bar.replaceChildren(...themes.map(t=>button(themeLabel(t),themeLabel(t),()=>{theme=t;render()},t===theme?'active':'')))
     root.querySelector('.difficulty').replaceChildren(...[null,0,1,2].map(n=>
       button(levels[n]||'全部難度',levels[n]||'全部難度',()=>{level=n;render()},level===n?'active':'')))
-    const entries=play?[]:distinctDesigns({...source,theme,level}).sort((a,b)=>a.level-b.level)
-    if(play){
+    const entries=fromLibrary?[]:distinctDesigns({...source,theme,level}).sort((a,b)=>a.level-b.level)
+    if(fromLibrary){
       const byTitle=new Map()
       for(const plan of games){
         const p=plan.game
         if((theme&&p.theme!==theme)||(level!=null&&p.level!==level))continue
         const prev=byTitle.get(p.title)
-        if(!prev||prev.virtual&&!plan.virtual)byTitle.set(p.title,plan)
+        if(!prev||prev.unavailable&&!plan.unavailable)byTitle.set(p.title,plan)
       }
       entries.push(...[...byTitle.values()].sort((a,b)=>a.game.level-b.game.level))
     }
     const note=root.querySelector('p')
     note.textContent=(noMatch?'原設定沒有符合的圖案。':'')+(entries.length?
       '共 '+entries.length+' 個圖案，點選後套用圖中的難度。':'請調整可用零件、難度或主題。')
-    if(play&&entries.length)note.textContent='點圖開始玩。盒內缺件時可用虛擬零件模擬。'
-    if(entries.length&&!play){
+    if(fromLibrary&&entries.length)note.textContent='點圖查看題目與解答。缺件的圖案會顯示原題。'
+    if(entries.length&&!fromLibrary){
       const exportSet=button('匯出主題 PDF',icon('file-text',16)+'匯出 '+entries.length+' 題 PDF',()=>{
         $('modal').close()
         choosePDF(entries.map(p=>createPuzzle(p,config)),theme||'全部主題')
@@ -756,12 +672,12 @@ function browse(noMatch,play=false){
     }
     grid.replaceChildren()
     for(const design of entries){
-      const plan=play?design:null
+      const plan=fromLibrary?design:null
       const p=plan?plan.game:createPuzzle(design,config)
       const tile=button(p.title+' '+p.moves.length+' 件','',()=>{
-        if(play){
+        if(fromLibrary){
           $('modal').close()
-          return playLibrary(plan)
+          return previewLibrary(plan)
         }
         config.theme=theme
         config.level=p.level
@@ -771,7 +687,7 @@ function browse(noMatch,play=false){
       })
       const art=thumbnail(p)
       const info=document.createElement('small')
-      info.textContent=levels[p.level]+' · '+p.moves.length+' 件'+(plan?.virtual?' · 模擬':'')
+      info.textContent=levels[p.level]+' · '+p.moves.length+' 件'+(plan?.unavailable?' · 缺件':'')
       tile.append(art,p.title,info)
       grid.append(tile)
     }

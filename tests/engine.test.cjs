@@ -118,7 +118,7 @@ test('同色以共邊相連的零件數分級，跨形狀合併，斜角不合�
   assert.equal(difficulty(ledges),1)
   assert.equal(difficulty([...ledges,{i:1,x:0,y:4,r:0,color:'green'}]),2)
 })
-test('盒裝上限固定，混色不平均或未填滿仍能出題，換色後重算難度',()=>{
+test('預設盒裝數量固定，混色不平均或未填滿仍能出題，換色後重算難度',()=>{
   assert.deepEqual(defaults.limits,[9,9,9,9,9,9,24])
   const stock=kinds.map(()=>({}))
   stock[6]={yellow:2,green:1}
@@ -145,6 +145,10 @@ test('指定本盒配色時只取登記的形狀及顏色，且保留額外下�
   assert.equal(stairs.title,'小階梯')
   assert.deepEqual(stairs.moves.map(m=>m.color),['red','blue','red'])
   assert.equal(generate({...config,limits:[0,0,0,0,0,0,2]}),null)
+  stock[6].red=80
+  const multi={...config,limits:[0,0,0,0,0,0,81]}
+  assert.equal(generate(multi).limits[6],81)
+  assert.equal(generate({...multi,limits:[0,0,0,0,0,0,100]}).limits[6],81)
   const full=kinds.map(([, ,n])=>({green:n-3,purple:2,yellow:1}))
   const designs=matches({...config,stock:full})
   assert.equal(designs.length,catalog.length)

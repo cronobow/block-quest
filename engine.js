@@ -86,8 +86,8 @@ const catalog=designs.flatMap(([theme,title,plans])=>plans.map(plan=>{
   return {theme,title,moves,counts,level:difficulty(moves)}
 }))
 const stockTotal=row=>Object.keys(colors).reduce((total,key)=>total+(row[key]||0),0)
-function pieceLimits({limits,stock,exact,missing}){
-  return kinds.map((k,i)=>Math.min(k[2]-(missing?.[i]??0),limits[i],exact?stockTotal(stock[i]):k[2]))
+function pieceLimits({limits,stock,exact}){
+  return kinds.map((k,i)=>Math.min(limits[i],exact?stockTotal(stock[i]):k[2]))
 }
 function matches({level,theme,palette=defaultPalette,stock,...config}){
   const limits=pieceLimits({...config,stock})

@@ -38,22 +38,15 @@ const {pathToFileURL}=require('node:url')
         $('modes').children[1].click()
         for(let n=p.moves.length;n>0;n--)press('上一步')
         check(step===0,'未拆完')
-        $('modes').children[2].click()
-        for(const m of p.moves){
-          press(kinds[m.i][0])
-          for(let n=0;n<m.r;n++)press('旋轉')
-          const dx=m.x-column
-          for(let n=0;n<Math.abs(dx);n++)press(dx<0?'左移':'右移')
-          press('放下')
-          check(trial.at(-1).y===m.y,'落點錯誤')
+        check($('modes').children.length===2,'分頁數錯誤')
+        for(let n=1;n<=p.moves.length;n++){
+          press('下一步')
+          check(step===n,'組裝步驟錯誤')
         }
-        check($('controls').textContent.includes('拼對了'),'未判定完成')
-        for(let n=p.moves.length;n>0;n--)press('拆回一件')
-        check(trial.length===0,'未清空')
         return p.moves.length
       },i)
     }
     assert.deepEqual(errors,[])
-    console.log('40 關觸控通關與重整、'+length+' 組拼法、'+placed+' 件放置與拆回通過')
+    console.log('40 關觸控通關與重整、'+length+' 組拼法、'+placed+' 件組裝與拆解通過')
   }finally{await browser.close()}
 })()

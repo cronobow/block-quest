@@ -5,7 +5,7 @@ function canvas(w,h,scale=2){
   el.getContext('2d').scale(scale,scale)
   return el
 }
-function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
+function board(p,moves,answer=false,scale=3){
   const el=canvas(400,540,scale), c=el.getContext('2d')
   function box(x,y,w,h,r,color){
     c.fillStyle=color
@@ -65,9 +65,8 @@ function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
   c.beginPath()
   c.rect(0,0,10,18)
   c.clip()
-  function piece(m,n,alpha){
+  function piece(m,n){
     const {x,y,i,r}=m, cells=shapes[i][r].cells
-    c.globalAlpha=alpha
     for(const [a,b] of cells){
       const X=x+a,Y=17-y-b
       box(X+.015,Y+.015,.97,.97,.13,colors[moveColor(m,p.palette)])
@@ -91,29 +90,8 @@ function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
       box(x+a+.11,17-y-b+.11,.78,.78,.39,'white')
       label(n+1,x+a+.5,17-y-b+.69,.54,'#252338')
     }
-    c.globalAlpha=1
   }
-  if(goal)p.moves.forEach((m,n)=>piece(m,n,.18))
-  moves.forEach((m,n)=>piece(m,n,1))
-  if(ghost){
-    piece(ghost,moves.length,.65)
-    c.setLineDash([.16,.09])
-    c.lineWidth=.08
-    c.strokeStyle='#251f53'
-    const cells=shapes[ghost.i][ghost.r].cells
-    for(const [a,b] of cells){
-      const x=ghost.x+a,y=17-ghost.y-b
-      for(const [u,v] of [[0,1],[0,-1],[1,0],[-1,0]]){
-        if(cells.some(([dx,dy])=>dx===a+u&&dy===b+v))continue
-        const left=x+(u===1?.95:u===-1?.05:0)
-        const top=y+(v===1?.05:v===-1?.95:0)
-        c.beginPath()
-        c.moveTo(left,top)
-        c.lineTo(left+Math.abs(v),top+Math.abs(u))
-        c.stroke()
-      }
-    }
-  }
+  moves.forEach(piece)
   c.restore()
   box(1,499,398,19,6,'#ce7920')
   box(1,496,398,17,5,'#ffae32')
