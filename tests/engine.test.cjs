@@ -73,3 +73,16 @@ test('皮卡丘標準版的耳尖、雙眼、鼻子與臉頰，及無單格版�
   assert.equal(alternative.moves.length,13)
   verify(alternative)
 })
+test('四個世界各有十張獨立圖案，原廠庫存均能過關',()=>{
+  const worlds=require('../worlds')
+  assert.equal(worlds.length,4)
+  assert.equal(new Set(worlds.flatMap(w=>w.titles)).size,40)
+  for(const {titles} of worlds){
+    assert.equal(titles.length,10)
+    for(const title of titles){
+      const p=matches(defaults).find(p=>p.title===title)
+      assert.ok(p,title)
+      verify({...p,...defaults})
+    }
+  }
+})
