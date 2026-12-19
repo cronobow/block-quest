@@ -104,3 +104,7 @@ main{margin:14px auto}
 .actions button{flex:1;padding:10px 4px}
 #help{padding:4px}
 }
+.play .chosen{border-color:var(--brand);background:var(--soft)}
+#controls .play{margin-top:8px}
+#controls .shape{zoom:.7}
+#controls .play:first-of-type button{height:42px}

@@ -101,3 +101,80 @@ function show(next){
 $('help').onclick=()=>dialog('使用說明','<p><b>家長出題</b>　簡單、中等、困難最多使用 10、24、40 件。數量是上限，庫存不足時會減少件數。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
+
+function replay(){
+  const moves=puzzle.moves, total=moves.length
+  const seek=document.createElement('input')
+  Object.assign(seek,{type:'range',min:0,max:total,value:step})
+  seek.setAttribute('aria-label','解答步驟')
+  const num=document.createElement('b'),bar=document.createElement('div')
+  bar.className='play'
+  function frame(){
+    paint(moves.slice(0,step),true)
+    seek.value=step
+    num.textContent='第 '+step+' / '+total+' 步'
+    bar.replaceChildren(
+      button('回到起點',icon('skip-back'),()=>go(0)),
+      button('上一步',icon('step-back'),()=>go(step-1)),
+      ...(timer?[button('暫停',icon('pause')+'暫停',()=>go(step))]:[
+        button('播放組裝',icon('play')+'組裝',()=>run(1),'primary'),
+        button('倒序拆解',icon('layers')+'拆解',()=>run(-1))]),
+      button('下一步',icon('step-forward'),()=>go(step+1)),
+      button('完整解答',icon('skip-forward'),()=>go(total)))
+  }
+  function go(n){stop();step=Math.min(total,Math.max(0,n));frame()}
+  function run(dir){
+    if(step===(dir>0?total:0))step=total-step
+    timer=setInterval(()=>{
+      step+=dir
+      if(step===0||step===total)stop()
+      frame()
+    },750)
+    frame()
+  }
+  seek.oninput=()=>go(+seek.value)
+  $('controls').append(num,' ',seek,bar)
+  frame()
+}
+let trial=[],pick,rotation,column
+function available(){
+  return kinds.map((_,i)=>i).filter(i=>remaining(i)>0)
+}
+function remaining(i){
+  return puzzle.limits[i]-trial.filter(m=>m.i===i).length
+}
+function selectPiece(i){
+  pick=i
+  rotation=0
+  column=i==null?0:Math.floor((10-shapes[i][0].w)/2)
+  simulate()
+}
+function cellsOf(moves){
+  return moves.flatMap(({i,x,y,r})=>shapes[i][r].cells.map(([a,b])=>[x+a,y+b,puzzle.palette[i]].join(','))).sort().join('|')
+}
+function simulate(){
+  const tray=document.createElement('div'),bar=document.createElement('div')
+  bar.className=tray.className='play'
+  const won=cellsOf(trial)===cellsOf(puzzle.moves)
+  let landing=null
+  if(pick!=null&&!won){
+    const w=shapes[pick][rotation].w
+    column=Math.max(0,Math.min(10-w,column))
+    landing=drop(surface(trial),pick,rotation,column)
+    for(const i of available())tray.append(button(kinds[i][0],shape(i,puzzle.palette[i])+'×'+remaining(i),()=>selectPiece(i),pick===i?'chosen':''))
+    const place=button('放下',icon('arrow-down')+'放下',()=>{
+      trial.push(landing)
+      selectPiece(remaining(pick)?pick:available()[0])
+    },'primary')
+    place.disabled=!landing
+    bar.append(button('左移',icon('arrow-left'),()=>{column--;simulate()}),
+      button('旋轉',icon('rotate-cw'),()=>{rotation=(rotation+1)%4;simulate()}),
+      button('右移',icon('arrow-right'),()=>{column++;simulate()}),place)
+  }
+  if(trial.length)bar.append(button('拆回一件',icon('undo-2')+'拆回',()=>{
+    const m=trial.pop()
+    pick=m.i;column=m.x;rotation=m.r;simulate()
+  }),button('重新試拼','重來',()=>show(2)))
+  paint(trial,false,landing,true)
+  $('controls').replaceChildren(won?'拼對了！全部顏色和位置都一樣。':landing?'淡色是目標，半透明是這一件的落點。':'這裡放不下，請移動或拆回。',tray,bar)
+}
