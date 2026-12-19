@@ -248,19 +248,52 @@ function simulate(){
 }
 
 const storageKey='block-puzzles-v1'
+function readList(key){
+  const items=JSON.parse(localStorage.getItem(key)??'[]')
+  if(!Array.isArray(items))throw Error('無法辨識儲存格式')
+  return items
+}
+// 在鎖內重讀最新值，只套用這次操作，避免用開頁時的快照覆蓋其他分頁。
+function updateList(key,change){
+  function write(){
+    const items=change(key===storageKey?readLibrary():readList(key))
+    localStorage.setItem(key,JSON.stringify(items))
+    return items
+  }
+  return navigator.locks?navigator.locks.request(key,write):write()
+}
 let library=[]
-try{
-  const stored=JSON.parse(localStorage.getItem(storageKey)||'[]')
-  if(!Array.isArray(stored))throw Error()
-  library=stored
-}catch{toast('無法讀取瀏覽器題庫，請檢查網站儲存權限')}
-function updateCount(){$('amount').textContent=library.length}
-updateCount()
-function persist(items){
-  try{localStorage.setItem(storageKey,JSON.stringify(items))}
+const legacyKeys=new WeakMap()
+const itemKey=p=>p.id||legacyKeys.get(p)
+function readLibrary(){
+  const items=readList(storageKey)
+  // 舊存檔可能有完全相同的副本，從最早存入的那一份起算，不改寫原始資料。
+  const counts=new Map()
+  for(let i=items.length-1;i>=0;i--){
+    const item=items[i]
+    if(item.id)continue
+    const key=JSON.stringify(item)
+    const n=(counts.get(key)||0)+1
+    counts.set(key,n)
+    legacyKeys.set(item,n+':'+key)
+  }
+  return items
+}
+function loadLibrary(){
+  try{
+    library=readLibrary()
+    $('amount').textContent=library.length
+    if(!$('library').hidden)renderLibrary(true)
+  }catch{toast('無法讀取瀏覽器題庫，請檢查網站儲存權限')}
+}
+loadLibrary()
+window.addEventListener('storage',e=>{
+  if(!e.key||e.key===storageKey)loadLibrary()
+})
+async function persist(change){
+  try{await updateList(storageKey,change)}
   catch{toast('存檔失敗，請確認瀏覽器儲存權限及剩餘空間');return false}
-  library=items
-  updateCount()
+  loadLibrary()
   return true
 }
 $('save').onclick=()=>{
@@ -276,7 +309,8 @@ $('save').onclick=()=>{
       return
     }
     $('modal').close()
-    if(persist([{...puzzle,name},...library]))toast('已儲存「'+name+'」')
+    const item={...puzzle,name,id:crypto.randomUUID?.()||Date.now()+'-'+Math.random()}
+    persist(items=>[item,...items]).then(ok=>{if(ok)toast('已儲存「'+name+'」')})
   }
 }
 function navigate(shelf,restoreSelection=false){
@@ -295,19 +329,20 @@ $('shelf').onclick=()=>navigate(true)
 const selected=new Set()
 function renderLibrary(restoreSelection=false){
   if(!restoreSelection)selected.clear()
+  else for(const id of selected)if(!library.some(p=>itemKey(p)===id))selected.delete(id)
   const root=$('library')
   root.innerHTML='<div class="row"><h2>我的題庫</h2></div><p>題目只存在這個瀏覽器裡。</p><div class="grid"></div>'
   if(!library.length){
     root.lastChild.innerHTML='<div class="card">還沒有存檔，先到出題工作台存一題吧！</div>'
     return
   }
-  const exportBtn=button('匯出題庫',icon('file-text')+'匯出全部 PDF',()=>choosePDF(library.filter(p=>!selected.size||selected.has(p))),'primary')
+  const exportBtn=button('匯出題庫',icon('file-text')+'匯出全部 PDF',()=>choosePDF(library.filter(p=>!selected.size||selected.has(itemKey(p)))),'primary')
   function updateExport(){
     exportBtn.innerHTML=icon('file-text')+(selected.size?'匯出 '+selected.size+' 題 PDF':'匯出全部 PDF')
   }
   updateExport()
   const slides=button('孩子看題目',icon('monitor-play')+'孩子看題目',()=>{
-    const items=library.filter(p=>!selected.size||selected.has(p))
+    const items=library.filter(p=>!selected.size||selected.has(itemKey(p)))
     albumReturn=puzzle
     navigate(false)
     const album=document.createElement('div')
@@ -333,10 +368,10 @@ function renderLibrary(restoreSelection=false){
     card.className='card'
     card.innerHTML='<label><input type="checkbox"><strong></strong></label><div class="row"><small>'+levels[p.level]+' · '+p.moves.length+' 件</small></div>'
     card.querySelector('strong').textContent=p.name
-    card.querySelector('input').checked=selected.has(p)
+    card.querySelector('input').checked=selected.has(itemKey(p))
     card.querySelector('input').onchange=e=>{
-      if(e.target.checked)selected.add(p)
-      else selected.delete(p)
+      if(e.target.checked)selected.add(itemKey(p))
+      else selected.delete(itemKey(p))
       updateExport()
     }
     const open=()=>{
@@ -356,10 +391,11 @@ function renderLibrary(restoreSelection=false){
       $('modal').querySelector('p').textContent=p.name
       $('modal').append(button('確認刪除','確認刪除',()=>{
         $('modal').close()
-        if(persist(library.filter(other=>other!==p))){
-          selected.delete(p)
-          renderLibrary(true)
-        }
+        persist(items=>{
+          const index=items.findIndex(other=>itemKey(other)===itemKey(p))
+          if(index>=0)items.splice(index,1)
+          return items
+        })
       },'outline'))
     }))
     root.lastChild.append(card)

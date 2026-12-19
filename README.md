@@ -18,7 +18,7 @@
 
 ## 主題題庫
 
-內建 66 個圖案、119 組拼法，包含建築、交通、動物、自然與生活、復古冒險。
+內建 58 個圖案、96 組拼法，包含建築、交通、動物、自然與生活、復古冒險。
 
 「挑圖」可依主題和難度篩選，預設涵蓋全部難度。每張圖只列一次，依庫存選擇第一個可行版本。PDF 依畫面清單順序匯出。想自訂組合可以逐題存入「我的題庫」再勾選匯出。舊版存檔仍依原有落子順序重播。
 
@@ -33,6 +33,7 @@
 - 使用 Node.js 22 執行 `node --test tests/engine.test.cjs`。測試獨立檢查落下路徑、碰撞、支撐、庫存、旋轉及棋盤邊界。
 - 瀏覽器測試可先安裝 `npm install --no-save --package-lock=false playwright-core`，再執行 `CHROME_PATH="/path/to/chrome" node tests/browser.cjs`。可加上第一個參數指定本機預覽網址。測試採隔離的瀏覽器環境，下載結果位於輸出的暫存目錄。
 - 同一瀏覽器環境執行 `node tests/catalog-browser.cjs` 可模擬觸控完成 40 關，逐一以網頁控制項重播、試拼、拆回全部拼法。
+- 同一環境執行 `node tests/storage-browser.cjs` 可驗證兩個分頁同時存題、刪題與集星。
 - 需測試 HTTP 時可執行 `python3 -m http.server 8123 --bind 127.0.0.1` 並開啟 `http://127.0.0.1:8123/`。
 
 ## 第三方資源

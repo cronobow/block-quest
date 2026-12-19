@@ -12,7 +12,12 @@ page.on('pageerror',e=>{console.error(e);errors.push(e)})
 await page.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href)
 const click=s=>page.locator(s).first().click(), ev=s=>page.evaluate(s)
 const btn=s=>page.getByRole('button',{name:s,exact:true}).first().click()
-const save=async()=>{await click('#save');await btn('儲存')}
+const save=async()=>{
+  const count=await ev('library.length')
+  await click('#save')
+  await btn('儲存')
+  await page.waitForFunction(n=>library.length===n+1,count)
+}
 const get=async(s,path)=>{const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),btn(s)]);await d.saveAs(require('node:path').join(out,path))}
 await page.screenshot({path:out+'/desk.png',fullPage:true})
 assert.equal(await page.locator('#worlds button').count(),4)

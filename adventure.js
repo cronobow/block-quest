@@ -2,8 +2,15 @@
 let worldIndex=0,stageIndex=null,workPuzzle=null
 const progressKey='block-adventure-v1'
 let completed=new Set()
-try{completed=new Set(JSON.parse(localStorage.getItem(progressKey)||'[]'))}
-catch{toast('無法讀取闖關進度')}
+function loadProgress(){
+  try{completed=new Set(readList(progressKey))}
+  catch{return toast('無法讀取闖關進度')}
+  if(stageIndex!==null)missionBar()
+  else if(!$('adventure').hidden)mapView()
+}
+window.addEventListener('storage',e=>{
+  if(!e.key||e.key===progressKey)loadProgress()
+})
 const countDone=w=>w.titles.filter(t=>completed.has(t)).length
 const stageNumber=n=>(worldIndex+1)+'-'+String(n+1).padStart(2,'0')
 function levelList(){
@@ -98,14 +105,23 @@ function missionBar(){
   const forward=button(next<0?'回到地圖':'下一關',next<0?'回到地圖':'下一關 '+icon('chevron-right'),()=>next<0?mapView():playStage(next))
   $('mission').replaceChildren(action,forward)
 }
-function completeStage(done){
-  if(done===completed.has(puzzle.title))return
-  if(done)completed.add(puzzle.title)
-  else completed.delete(puzzle.title)
-  missionBar()
-  try{localStorage.setItem(progressKey,JSON.stringify([...completed]))}
-  catch{return toast('進度暫時保留在本頁，瀏覽器無法存檔')}
-  if(done){
+async function completeStage(done){
+  const title=puzzle.title
+  if(done===completed.has(title))return
+  function apply(stars){
+    if(done)stars.add(title)
+    else stars.delete(title)
+    return [...stars]
+  }
+  try{
+    await updateList(progressKey,items=>apply(new Set(items)))
+    loadProgress()
+  }catch{
+    apply(completed)
+    if(stageIndex!==null)missionBar()
+    return toast('進度暫時保留在本頁，瀏覽器無法存檔')
+  }
+  if(done&&stageIndex!==null&&puzzle.title===title){
     const total=worlds.reduce((s,w)=>s+countDone(w),0)
     toast(total===40?'★ 40 關全部完成！':countDone(worlds[worldIndex])===10?'★ 這個世界全部完成！':'★ 拼對了！獲得一顆星')
   }
@@ -184,4 +200,5 @@ function landscape(id){
   }
   return el
 }
+loadProgress()
 mapView()

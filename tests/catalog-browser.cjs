@@ -14,6 +14,7 @@ const {pathToFileURL}=require('node:url')
       for(let n=0;n<10;n++){
         await page.locator('#stages button').nth(n).tap()
         await page.locator('#mission button').first().tap()
+        await page.waitForSelector('#mission .won')
         await page.locator('#stageBar button').tap()
       }
     }
