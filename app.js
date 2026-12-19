@@ -260,3 +260,58 @@ function renderLibrary(){
     root.lastChild.append(card)
   }
 }
+
+function sheet(p,answer,n){
+  const el=canvas(800,1132), c=el.getContext('2d')
+  c.fillStyle='white'
+  c.fillRect(0,0,800,1132)
+  function text(s,y,size,color='#292745'){
+    c.textAlign='center'
+    c.fillStyle=color
+    c.font='bold '+size+'px "PingFang TC","Microsoft JhengHei",sans-serif'
+    c.fillText(s,400,y,720)
+  }
+  text('方塊小工坊   /   '+(answer?'解答':'題目')+'  '+String(n+1).padStart(2,'0'),63,22,'#6948e5')
+  text(p.name||'你能拼出這個圖案嗎？',126,38)
+  text(levels[p.level]+'   ·   '+p.moves.length+' 件零件',170,22,'#64647b')
+  c.drawImage(board(p,p.moves,answer),85,195,630,850)
+  text(answer?'依照數字順序，從上方一件一件放入。':'看看顏色和位置，試著拼出一樣的圖案！',1080,22)
+  return el
+}
+function download(blob,name){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob)
+  a.download=name
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+$('png').onclick=()=>{
+  const answer=mode===1
+  sheet(puzzle,answer,0).toBlob(blob=>download(blob,(puzzle.name||'方塊挑戰')+(answer?'-解答':'-題目')+'.png'))
+}
+$('pdf').onclick=()=>choosePDF([puzzle])
+function choosePDF(items){
+  dialog('匯出 PDF','<p>共 '+items.length+' 題，每張 A4 一題。</p><div class="play"></div>')
+  const bar=$('modal').lastChild
+  for(const answers of [false,true]){
+    const label=answers?'解答附在最後':'只有題目'
+    bar.append(button(label,label,async()=>{
+      $('modal').close()
+      try{
+        const doc=await PDFLib.PDFDocument.create()
+        for(const answer of answers?[false,true]:[false]){
+          for(const [n,p] of items.entries()){
+            toast('正在匯出'+(answer?'解答':'題目')+' '+(n+1)+' / '+items.length)
+            const el=sheet(p,answer,n)
+            const blob=await new Promise(resolve=>el.toBlob(resolve,'image/jpeg',.95))
+            const img=await doc.embedJpg(await blob.arrayBuffer())
+            el.width=el.height=0
+            doc.addPage([595,842]).drawImage(img,{x:0,y:0,width:595,height:842})
+          }
+        }
+        download(new Blob([await doc.save()],{type:'application/pdf'}),'方塊小工坊-'+(answers?'題庫與解答':'題庫')+'.pdf')
+        toast('已產生 PDF')
+      }catch{toast('匯出失敗，請減少題數後重試')}
+    },answers?'':'primary'))
+  }
+}
