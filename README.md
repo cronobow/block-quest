@@ -33,7 +33,7 @@
 - 使用 Node.js 22 執行 `node --test tests/engine.test.cjs`。測試獨立檢查落下路徑、碰撞、支撐、庫存、旋轉及棋盤邊界。
 - 瀏覽器測試可先安裝 `npm install --no-save --package-lock=false playwright-core`，再執行 `CHROME_PATH="/path/to/chrome" node tests/browser.cjs`。可加上第一個參數指定本機預覽網址。測試採隔離的瀏覽器環境，下載結果位於輸出的暫存目錄。
 - 同一瀏覽器環境執行 `node tests/catalog-browser.cjs` 可模擬觸控完成 40 關，逐一以網頁控制項重播、試拼、拆回全部拼法。
-- 同一環境執行 `node tests/storage-browser.cjs` 可驗證兩個分頁同時存題、刪題與集星。
+- 同一環境執行 `node tests/storage-browser.cjs` 可驗證兩個分頁同時存題、刪題與集星。預覽網址後加上 `--no-web-locks` 可測試不支援 Web Locks 的情境。
 - 需測試 HTTP 時可執行 `python3 -m http.server 8123 --bind 127.0.0.1` 並開啟 `http://127.0.0.1:8123/`。
 
 ## 第三方資源

@@ -6,6 +6,9 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/ind
   try{
     const context=await browser.newContext()
     context.setDefaultTimeout(6000)
+    if(process.argv.includes('--no-web-locks')){
+      await context.addInitScript(()=>Object.defineProperty(navigator,'locks',{value:undefined}))
+    }
     const tabs=[await context.newPage(),await context.newPage()]
     const [a,b]=tabs
     const both=fn=>Promise.all(tabs.map(fn))

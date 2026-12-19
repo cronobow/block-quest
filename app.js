@@ -260,7 +260,27 @@ function updateList(key,change){
     localStorage.setItem(key,JSON.stringify(items))
     return items
   }
-  return navigator.locks?navigator.locks.request(key,write):write()
+  if(navigator.locks)return navigator.locks.request(key,write)
+  // 一般 HTTP 沒有 Web Locks。用同一個 IndexedDB 儲存區的讀寫交易排隊，
+  // 題庫和星星仍然只存 localStorage。
+  if(!window.indexedDB)return write()
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('block-quest-locks',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('locks')
+    open.onerror=()=>reject(open.error)
+    open.onsuccess=()=>{
+      const db=open.result
+      try{
+        const tx=db.transaction('locks','readwrite')
+        tx.onabort=()=>reject(tx.error)
+        tx.oncomplete=()=>resolve()
+        tx.objectStore('locks').get(key).onsuccess=()=>{
+          try{write()}catch(error){reject(error)}
+        }
+      }catch(error){reject(error)}
+      finally{db.close()}
+    }
+  })
 }
 let library=[]
 const legacyKeys=new WeakMap()
