@@ -1,4 +1,4 @@
-// 選關不會改掉工作台的題目及零件限制。
+// 選關不會改掉自由出題的題目及零件限制。
 let worldIndex=0,stageIndex=null,workPuzzle=null
 const progressKey='block-adventure-v1'
 let completed=new Set()
@@ -14,7 +14,7 @@ window.addEventListener('storage',e=>{
 const countDone=w=>w.titles.filter(t=>completed.has(t)).length
 const stageNumber=n=>(worldIndex+1)+'-'+String(n+1).padStart(2,'0')
 function levelList(){
-  const pool=matches({limits:config.limits})
+  const pool=matches({...config,theme:null,level:null}).sort((a,b)=>a.level-b.level||a.moves.length-b.moves.length)
   return worlds[worldIndex].titles.map((title,n)=>{
     const design=pool.find(p=>p.title===title)
     if(!design)return null
@@ -32,6 +32,7 @@ function leaveArcade(){
   $('scene').style.backgroundImage=''
 }
 function mapView(){
+  leaveLibraryGame()
   stop()
   leaveArcade()
   document.body.classList.add('mapping')
@@ -56,14 +57,23 @@ function mapView(){
   $('stages').replaceChildren(...world.titles.map((title,n)=>{
     const p=list[n],done=completed.has(title)
     const tile=button(stageNumber(n)+' '+title,'<span>'+stageNumber(n)+'</span>'+icon('star',17),()=>playStage(n),done?'cleared':'')
-    tile.append(thumbnail(p||createPuzzle(catalog.find(d=>d.title===title),config)),title)
+    tile.append(thumbnail(p||createPuzzle(catalog.find(d=>d.title===title),defaults())),title)
     const label=document.createElement('small')
-    label.textContent=p?(done?'已完成 · ':'')+p.moves.length+' 件':'零件不足'
+    label.textContent=p?levels[p.level]+' · '+p.moves.length+' 件':'零件不足'
+    if(p)label.dataset.level=p.level
+    tile.setAttribute('aria-label',stageNumber(n)+' '+title+' '+label.textContent+(done?' 已完成':''))
     tile.append(label)
     tile.disabled=!p
     return tile
   }))
   const playable=list.filter(Boolean)
+  $('worldLevels').replaceChildren(...levels.map((name,level)=>{
+    const badge=document.createElement('span')
+    badge.dataset.level=level
+    badge.textContent=name+' '+playable.filter(p=>p.level===level).length+' 關'
+    return badge
+  }))
+  if(playable.length<10)$('worldLevels').append('缺件 '+(10-playable.length)+' 關')
   $('worldPdf').disabled=!playable.length
   $('worldPdf').innerHTML=icon('file-text')+'匯出 '+playable.length+' 關 PDF'
   $('worldPdf').onclick=()=>choosePDF(playable,world.name)
@@ -79,7 +89,7 @@ function mapView(){
     worldIndex=(worldIndex+1)%worlds.length
     mapView()
   }
-  $('hint').textContent=playable.length<10?'有些關卡缺少零件，可到出題工作台調整上限。':
+  $('hint').textContent=playable.length<10?'有些關卡缺少零件，可到「自由出題」調整上限。':
     countDone(world)===10?'集滿十顆星！可以再玩一次，或換個世界。':'點選圖案開始，拼好一關就能收集一顆星。'
 }
 function playStage(n){
@@ -201,4 +211,3 @@ function landscape(id){
   return el
 }
 loadProgress()
-mapView()

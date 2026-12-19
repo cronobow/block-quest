@@ -10,13 +10,14 @@
 <header><div class="nav">
 <h1><svg width="43" height="43" viewBox="0 0 44 44" fill="#7454eb" aria-hidden="true">
 <g transform="rotate(-9 22 22)"><rect x="2" y="22" width="19" height="19" rx="5"/><rect x="23" y="22" width="19" height="19" rx="5" fill="#ffaf27"/><rect x="2" y="1" width="19" height="19" rx="5" fill="#ff646b"/><g fill="#fff" opacity=".45"><circle cx="11.5" cy="10" r="5"/><circle cx="11.5" cy="31" r="5"/><circle cx="32" cy="31" r="5"/></g></g><path d="M32 1Q33 9 42 10Q33 12 32 20Q30 12 22 10Q30 9 32 1" /></svg>方塊小工坊</h1>
-<nav><button id="arcade"><i data-i="monitor-play"></i>像素闖關</button><button id="work" class="active"><i data-i="blocks"></i>出題工作台</button><button id="shelf"><i data-i="book-open"></i>我的題庫 <small id="amount">0</small></button></nav>
+<nav><button id="work" class="active"><i data-i="blocks"></i>自由出題</button><button id="arcade"><i data-i="monitor-play"></i>像素闖關</button><button id="shelf"><i data-i="book-open"></i>我的題庫 <small id="amount">0</small></button></nav>
 <button id="help"><i data-i="circle-help"></i><span>使用說明</span></button>
 </div></header>
 <main id="adventure" hidden>
 <div class="row arcadeTitle"><h2>像素大冒險</h2><b id="total"></b></div>
 <div id="worlds"></div>
 <div class="row mapInfo"><h3 id="worldName"></h3><button id="worldPdf">匯出 PDF</button></div>
+<div id="worldLevels"></div>
 <div id="stages"></div>
 <div class="row mapFooter"><span id="hint"></span><button id="continue"></button></div>
 </main>
@@ -24,12 +25,15 @@
 <aside class="card">
 <h2><i data-i="sliders-horizontal"></i>出題設定</h2>
 <div class="chooser"><select id="theme" aria-label="題目主題"></select><button id="browse" class="outline"><i data-i="grid-2x2"></i>挑圖</button></div>
-<h3>難度</h3><div id="levels"></div>
-<div class="row"><h3>可用零件</h3><button id="reset"><i data-i="refresh-ccw"></i>重設</button></div>
+<h3>難度</h3><div id="levels"></div><div class="tip" id="levelHint"></div>
+<div class="row"><h3>可用零件</h3><button id="box" class="outline">本盒配色</button><button id="reset"><i data-i="refresh-ccw"></i>重設</button></div>
+<div class="tip" id="stockHint"></div>
 <div id="pieces"></div>
 <button id="new" class="primary"><i data-i="dices"></i>產生新題目</button>
 </aside>
 <section class="card" id="preview">
+<div id="noPuzzle"><h2>目前的零件拼不出完整圖案</h2><p>可以調整本盒配色，或到題庫用虛擬零件玩。</p><button id="emptyLibrary" class="primary">到題庫玩</button></div>
+<div id="libraryBar" class="row" hidden></div>
 <div id="stageBar" class="row" hidden></div>
 <div class="row tools"><div id="summary"></div><div class="tabs" id="modes"></div><button id="expand" title="放大題目"><i data-i="maximize"></i></button></div>
 <div id="scene"><div id="caption"></div><div id="board"></div></div>

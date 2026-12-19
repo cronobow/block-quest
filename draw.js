@@ -70,12 +70,12 @@ function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
     c.globalAlpha=alpha
     for(const [a,b] of cells){
       const X=x+a,Y=17-y-b
-      box(X+.015,Y+.015,.97,.97,.13,colors[p.palette[i]])
+      box(X+.015,Y+.015,.97,.97,.13,colors[moveColor(m,p.palette)])
       box(X+.015,Y+.015,.97,.97,.13,'#33154b30')
-      box(X+.047,Y+.03,.906,.84,.11,colors[p.palette[i]])
+      box(X+.047,Y+.03,.906,.84,.11,colors[moveColor(m,p.palette)])
       box(X+.11,Y+.07,.78,.07,.035,'#ffffff52')
       box(X+.21,Y+.21,.58,.6,.29,'#27175b32')
-      box(X+.21,Y+.16,.58,.58,.29,colors[p.palette[i]])
+      box(X+.21,Y+.16,.58,.58,.29,colors[moveColor(m,p.palette)])
       box(X+.21,Y+.16,.58,.58,.29,'#ffffff38')
       box(X+.34,Y+.21,.3,.09,.045,'#ffffff55')
     }

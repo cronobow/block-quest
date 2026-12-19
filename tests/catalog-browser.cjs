@@ -9,6 +9,7 @@ const {pathToFileURL}=require('node:url')
     const errors=[]
     page.on('pageerror',e=>errors.push(e))
     await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/index.html').href)
+    await page.locator("#arcade").tap()
     for(let w=0;w<4;w++){
       await page.locator('#worlds button').nth(w).tap()
       for(let n=0;n<10;n++){
@@ -19,6 +20,7 @@ const {pathToFileURL}=require('node:url')
       }
     }
     await page.reload()
+    await page.locator("#arcade").tap()
     assert.match(await page.locator('#total').innerText(),/40 \/ 40/)
     await page.locator('#work').tap()
     const length=await page.evaluate(()=>catalog.length)
