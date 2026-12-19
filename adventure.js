@@ -15,6 +15,7 @@ function levelList(){
   })
 }
 function leaveArcade(){
+  if(stageIndex!==null&&document.body.classList.contains('focus'))focusView(false)
   if(workPuzzle)puzzle=workPuzzle
   workPuzzle=null
   stageIndex=null
@@ -58,10 +59,15 @@ function mapView(){
   const playable=list.filter(Boolean)
   $('worldPdf').disabled=!playable.length
   $('worldPdf').innerHTML=icon('file-text')+'匯出 '+playable.length+' 關 PDF'
-  $('worldPdf').onclick=()=>choosePDF(playable)
+  $('worldPdf').onclick=()=>choosePDF(playable,world.name)
   const next=list.findIndex(p=>p&&!completed.has(p.title))
-  $('continue').textContent=next>=0?'▶  挑戰 '+stageNumber(next):'▶  下一個世界'
+  $('continue').textContent=!playable.length?'調整零件':next>=0?'▶  挑戰 '+stageNumber(next):'▶  下一個世界'
   $('continue').onclick=()=>{
+    if(!playable.length){
+      navigate(false)
+      $('pieces').scrollIntoView({block:'center'})
+      return
+    }
     if(next>=0)return playStage(next)
     worldIndex=(worldIndex+1)%worlds.length
     mapView()

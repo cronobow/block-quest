@@ -35,18 +35,26 @@ const themes=['',...new Set(catalog.map(p=>p.theme))]
 const themeLabel=t=>t||'全部主題'
 for(const t of themes)$('theme').add(new Option(themeLabel(t),t))
 $('theme').onchange=()=>{config.theme=$('theme').value;settings()}
+function updatePoolCount(){
+  const count=distinctDesigns(config).length
+  $('new').innerHTML=count?icon('dices')+'產生新題目 · '+count+' 個圖案':icon('grid-2x2')+'查看其他可拼圖案'
+}
 function settings(){
   $('theme').value=config.theme
-  const count=distinctDesigns(config).length
-  $('new').innerHTML=icon('dices')+'產生新題目'+(count?' · '+count+' 個圖案':'')
-
+  updatePoolCount()
   $('levels').replaceChildren(...levels.map((name,i)=>button(name+'，'+[1,11,20][i]+'～'+targets[i]+' 件','<span>'+icon('star',16).repeat(i+1)+'</span>'+name,()=>{config.level=i;settings()},i===config.level?'active':'')))
   $('pieces').replaceChildren(...kinds.map(([name,,max],i)=>{
-    const n=config.limits[i], row=document.createElement('div')
-    function change(value){
-      config.limits[i]=Math.max(0,Math.min(max,Math.floor(+value||0)))
-      if(config.limits[i])remembered[i]=config.limits[i]
-      settings()
+    let n=config.limits[i]
+    const row=document.createElement('div')
+    function change(value,typing=false){
+      n=Math.max(0,Math.min(max,Math.floor(+value||0)))
+      config.limits[i]=n
+      if(n)remembered[i]=n
+      if(!typing)input.value=n
+      minus.disabled=!n
+      plus.disabled=n===max
+      toggle.setAttribute('aria-pressed',!!n)
+      updatePoolCount()
     }
     const swatch=button('更改'+name+'顏色',shape(i,config.palette[i]),()=>{
       dialog(name+'的顏色','<p>依手邊的零件選擇顏色，產生新題目後生效。</p><div class="play"></div>')
@@ -61,7 +69,8 @@ function settings(){
     const input=document.createElement('input')
     Object.assign(input,{type:'number',min:0,max,value:n})
     input.setAttribute('aria-label',name+'上限')
-    input.onchange=()=>change(input.value)
+    input.oninput=()=>change(input.value,true)
+    input.onblur=()=>{input.value=n}
     input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
     const minus=button('減少'+name,icon('minus',15),()=>change(n-1))
     const plus=button('增加'+name,icon('plus',15),()=>change(n+1))
@@ -90,7 +99,9 @@ function usePuzzle(next){
   $('preview').scrollIntoView({block:'nearest'})
 }
 function paint(moves,answer=false,ghost=null,goal=false){
-  $('board').replaceChildren(board(puzzle,moves,answer,ghost,goal))
+  const previous=$('board').firstChild
+  $('board').replaceChildren(board(puzzle,moves,answer,ghost,goal,Math.min(3,Math.max(2,devicePixelRatio))))
+  if(previous)previous.width=0
 }
 let albumReturn=null
 function focusView(enable){
@@ -98,15 +109,25 @@ function focusView(enable){
     puzzle=albumReturn
     albumReturn=null
     $('album').remove()
-    navigate(true)
+    navigate(true,true)
   }
   document.body.classList.toggle('focus',enable)
+  document.querySelector('header').inert=enable
+  document.querySelector('aside').inert=enable
   $('expand').innerHTML=icon(enable?'minimize':'maximize')
   $('expand').title=enable?'縮小畫面':'放大畫面'
 }
 $('expand').onclick=()=>focusView(!document.body.classList.contains('focus'))
 document.addEventListener('keydown',e=>{
+  if($('modal').open)return
   if(e.key==='Escape')focusView(false)
+  if(mode===2&&!$('editor').hidden&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+    const name={ArrowLeft:'左移',ArrowRight:'右移',ArrowUp:'旋轉',ArrowDown:'放下'}[e.key]
+    if(name){
+      e.preventDefault()
+      if(!e.repeat||name==='左移'||name==='右移')$('controls').querySelector('[aria-label="'+name+'"]')?.click()
+    }
+  }
   if(albumReturn&&e.key==='ArrowLeft')$('album').firstChild.click()
   if(albumReturn&&e.key==='ArrowRight')$('album').lastChild.click()
 })
@@ -125,9 +146,10 @@ function show(next){
   $('controls').replaceChildren()
   if(!mode)paint(moves)
   else if(mode===1){step=moves.length;replay()}
-  else {trial=[];selectPiece(available()[0])}
+  else if(trialPuzzle===puzzle)simulate()
+  else restartTrial()
 }
-$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
+$('help').onclick=()=>dialog('使用說明','<p><b>像素闖關</b>　挑一個世界，點圖開始。用實體玩具拼好後按「拼好了」，或在模擬模式拼對自動過關。進度存在目前瀏覽器，所有關卡都能自由挑選。</p><p><b>家長出題</b>　選主題和難度，或按「挑圖」直接選。簡單 1～10 件、中等 11～19 件、困難 20～40 件。只會使用符合庫存的拼法。點零件圖示能換色，設定後按「產生新題目」。</p><p><b>給孩子看</b>　選「題目」後按右上角放大。從上方垂直放入每一件，可旋轉、不翻面，也不用消行。</p><p><b>解答</b>　依序號拼，或從最後一件開始拆解。「模擬」可以選零件自己試拼，淡色是目標，虛線是落點。鍵盤左右移動、上鍵旋轉、下鍵放下。</p><p><b>我的題庫</b>　存檔只留在目前瀏覽器與網址。清除網站資料會遺失，請先匯出 PDF 保留題圖。</p>')
 settings()
 show(0)
 
@@ -137,17 +159,23 @@ function replay(){
   Object.assign(seek,{type:'range',min:0,max:total,value:step})
   seek.setAttribute('aria-label','解答步驟')
   const num=document.createElement('b'),bar=document.createElement('div')
-  bar.className='play'
+  const guide=document.createElement('div')
+  guide.className='guide'
+  bar.className='play replay'
   function frame(){
     paint(moves.slice(0,step),true)
+    const m=moves[Math.max(step-1,0)]
+    const width=shapes[m.i][m.r].w
+    guide.innerHTML=shape(m.i,puzzle.palette[m.i],m.r)
+    guide.append(kinds[m.i][0]+'，從左邊第 '+(m.x+1)+(width===1?'':'～'+(m.x+width))+' 欄放入')
     seek.value=step
     num.textContent='第 '+step+' / '+total+' 步'
     bar.replaceChildren(
       button('回到起點',icon('skip-back'),()=>go(0)),
       button('上一步',icon('step-back'),()=>go(step-1)),
-      ...(timer?[button('暫停',icon('pause')+'暫停',()=>go(step))]:[
+      ...(timer?[button('暫停',icon('pause')+'暫停',()=>go(step),'pause')]:[
         button('播放組裝',icon('play')+'組裝',()=>run(1),'primary'),
-        button('倒序拆解',icon('layers')+'拆解',()=>run(-1))]),
+        button('倒序拆解',icon('layers')+'拆解',()=>run(-1),'reverse')]),
       button('下一步',icon('step-forward'),()=>go(step+1)),
       button('完整解答',icon('skip-forward'),()=>go(total)))
   }
@@ -162,10 +190,15 @@ function replay(){
     frame()
   }
   seek.oninput=()=>go(+seek.value)
-  $('controls').append(num,' ',seek,bar)
+  $('controls').append(guide,num,' ',seek,bar)
   frame()
 }
-let trial=[],pick,rotation,column
+let trial=[],pick,rotation,column,trialPuzzle
+function restartTrial(){
+  trialPuzzle=puzzle
+  trial=[]
+  selectPiece(available()[0])
+}
 function available(){
   return kinds.map((_,i)=>i).filter(i=>remaining(i)>0)
 }
@@ -183,7 +216,8 @@ function cellsOf(moves){
 }
 function simulate(){
   const tray=document.createElement('div'),bar=document.createElement('div')
-  bar.className=tray.className='play'
+  bar.className='play moves'
+  tray.className='play tray'
   const won=cellsOf(trial)===cellsOf(puzzle.moves)
   let landing=null
   if(pick!=null&&!won){
@@ -193,9 +227,11 @@ function simulate(){
     for(const i of available())tray.append(button(kinds[i][0],shape(i,puzzle.palette[i],i===pick?rotation:0)+'×'+remaining(i),()=>selectPiece(i),pick===i?'chosen':''))
     const place=button('放下',icon('arrow-down')+'放下',()=>{
       trial.push(landing)
+      if(stageIndex!==null&&cellsOf(trial)===cellsOf(puzzle.moves))completeStage(true)
       selectPiece(remaining(pick)?pick:available()[0])
     },'primary')
     place.disabled=!landing
+    if(!landing)place.title='超出棋盤上緣'
     bar.append(button('左移',icon('arrow-left'),()=>{column--;simulate()}),
       button('旋轉',icon('rotate-cw'),()=>{rotation=(rotation+1)%4;simulate()}),
       button('右移',icon('arrow-right'),()=>{column++;simulate()}),place)
@@ -203,10 +239,11 @@ function simulate(){
   if(trial.length)bar.append(button('拆回一件',icon('undo-2')+'拆回',()=>{
     const m=trial.pop()
     pick=m.i;column=m.x;rotation=m.r;simulate()
-  }),button('重新試拼','重來',()=>show(2)))
-  if(won&&stageIndex!==null)completeStage(true)
+  },'undo'),button('重新試拼','重來',restartTrial))
+
   paint(trial,false,landing,true)
-  $('controls').replaceChildren(won?'拼對了！全部顏色和位置都一樣。':landing?'淡色是目標，半透明是這一件的落點。':'這裡放不下，請移動或拆回。',tray,bar)
+  const hint=won?'拼對了！全部顏色和位置都一樣。':landing?'淡色是目標，虛線是落點。':pick==null?'零件用完了，請拆回或重來。':'這裡放不下，請移動或拆回。'
+  $('controls').replaceChildren(hint,tray,bar)
 }
 
 const storageKey='block-puzzles-v1'
@@ -232,12 +269,16 @@ $('save').onclick=()=>{
   $('modal').querySelector('form').onsubmit=e=>{
     e.preventDefault()
     const name=$('name').value.trim()
-    if(!name)return
+    if(!name){
+      $('name').value=''
+      $('name').reportValidity()
+      return
+    }
     $('modal').close()
     if(persist([{...puzzle,name},...library]))toast('已儲存「'+name+'」')
   }
 }
-function navigate(shelf){
+function navigate(shelf,restoreSelection=false){
   leaveArcade()
   stop()
   $('editor').hidden=shelf
@@ -245,20 +286,25 @@ function navigate(shelf){
   $('work').classList.toggle('active',!shelf)
   $('shelf').classList.toggle('active',shelf)
   window.scrollTo(0,0)
-  if(shelf)renderLibrary()
+  if(shelf)renderLibrary(restoreSelection)
   else show(0)
 }
 $('work').onclick=()=>navigate(false)
 $('shelf').onclick=()=>navigate(true)
-function renderLibrary(){
+const selected=new Set()
+function renderLibrary(restoreSelection=false){
+  if(!restoreSelection)selected.clear()
   const root=$('library')
   root.innerHTML='<div class="row"><h2>我的題庫</h2></div><p>題目只存在這個瀏覽器裡。</p><div class="grid"></div>'
   if(!library.length){
     root.lastChild.innerHTML='<div class="card">還沒有存檔，先到出題工作台存一題吧！</div>'
     return
   }
-  const selected=new Set()
   const exportBtn=button('匯出題庫',icon('file-text')+'匯出全部 PDF',()=>choosePDF(library.filter(p=>!selected.size||selected.has(p))),'primary')
+  function updateExport(){
+    exportBtn.innerHTML=icon('file-text')+(selected.size?'匯出 '+selected.size+' 題 PDF':'匯出全部 PDF')
+  }
+  updateExport()
   const slides=button('孩子看題目',icon('monitor-play')+'孩子看題目',()=>{
     const items=library.filter(p=>!selected.size||selected.has(p))
     albumReturn=puzzle
@@ -286,10 +332,11 @@ function renderLibrary(){
     card.className='card'
     card.innerHTML='<label><input type="checkbox"><strong></strong></label><div class="row"><small>'+levels[p.level]+' · '+p.moves.length+' 件</small></div>'
     card.querySelector('strong').textContent=p.name
+    card.querySelector('input').checked=selected.has(p)
     card.querySelector('input').onchange=e=>{
       if(e.target.checked)selected.add(p)
       else selected.delete(p)
-      exportBtn.innerHTML=icon('file-text')+(selected.size?'匯出 '+selected.size+' 題 PDF':'匯出全部 PDF')
+      updateExport()
     }
     const open=()=>{
       puzzle=p
@@ -308,7 +355,10 @@ function renderLibrary(){
       $('modal').querySelector('p').textContent=p.name
       $('modal').append(button('確認刪除','確認刪除',()=>{
         $('modal').close()
-        if(persist(library.filter(other=>other!==p)))renderLibrary()
+        if(persist(library.filter(other=>other!==p))){
+          selected.delete(p)
+          renderLibrary(true)
+        }
       },'outline'))
     }))
     root.lastChild.append(card)
@@ -328,7 +378,9 @@ function sheet(p,answer,n){
   text('方塊小工坊   /   '+(answer?'解答':'題目')+'  '+String(n+1).padStart(2,'0'),63,22,'#6948e5')
   text(p.name||p.title||'你能拼出這個圖案嗎？',126,38)
   text(levels[p.level]+'   ·   '+p.moves.length+' 件零件',170,22,'#64647b')
-  c.drawImage(board(p,p.moves,answer),85,195,630,850)
+  const diagram=board(p,p.moves,answer)
+  c.drawImage(diagram,85,195,630,850)
+  diagram.width=0
   const prompt=answer?'依照數字順序，從上方一件一件放入。':'看看顏色和位置，試著拼出一樣的圖案！'
   text(prompt,1080,22)
   return el
@@ -345,7 +397,9 @@ $('png').onclick=()=>{
   sheet(puzzle,answer,0).toBlob(blob=>download(blob,(puzzle.name||puzzle.title||'方塊挑戰')+(answer?'-解答':'-題目')+'.png'))
 }
 $('pdf').onclick=()=>choosePDF([puzzle])
-function choosePDF(items){
+let exporting=false
+function choosePDF(items,filename='方塊小工坊'){
+  if(exporting)return toast('正在匯出 PDF，請稍候')
   dialog('匯出 PDF','<p>共 '+items.length+' 題，每張 A4 一題。</p><div class="play"></div>')
   const bar=$('modal').lastChild
   for(const answers of [false,true]){
@@ -353,20 +407,23 @@ function choosePDF(items){
     bar.append(button(label,label,async()=>{
       $('modal').close()
       try{
+        exporting=true
         const doc=await PDFLib.PDFDocument.create()
         for(const answer of answers?[false,true]:[false]){
           for(const [n,p] of items.entries()){
             toast('正在匯出'+(answer?'解答':'題目')+' '+(n+1)+' / '+items.length)
+            // 每頁之間交還主執行緒，避免大量頁面等待瀏覽器的閒置編碼排程。
+            await new Promise(resolve=>setTimeout(resolve,0))
             const el=sheet(p,answer,n)
-            const blob=await new Promise(resolve=>el.toBlob(resolve,'image/jpeg',.95))
-            const img=await doc.embedJpg(await blob.arrayBuffer())
+            const img=await doc.embedJpg(el.toDataURL('image/jpeg',.91))
             el.width=el.height=0
             doc.addPage([595,842]).drawImage(img,{x:0,y:0,width:595,height:842})
           }
         }
-        download(new Blob([await doc.save()],{type:'application/pdf'}),'方塊小工坊-'+(answers?'題庫與解答':'題庫')+'.pdf')
+        download(new Blob([await doc.save()],{type:'application/pdf'}),filename+'-'+(answers?'題庫與解答':'題庫')+'.pdf')
         toast('已產生 PDF')
       }catch{toast('匯出失敗，請減少題數後重試')}
+      finally{exporting=false}
     },answers?'':'primary'))
   }
 }
@@ -387,7 +444,7 @@ function browse(noMatch){
     if(entries.length){
       const exportSet=button('匯出主題 PDF',icon('file-text',16)+'匯出 '+entries.length+' 題 PDF',()=>{
         $('modal').close()
-        choosePDF(entries.map(p=>createPuzzle(p,config)))
+        choosePDF(entries.map(p=>createPuzzle(p,config)),theme||'全部主題')
       },'outline')
       exportSet.title='匯出目前顯示的圖案'
       note.append(exportSet)
@@ -417,12 +474,14 @@ function thumbnail(p){
   const art=canvas(120,120)
   const ctx=art.getContext('2d')
   const height=Math.max(...surface(p.moves))
-  const size=Math.min(11,112/height)
+  const left=Math.min(...p.moves.map(m=>m.x))
+  const right=Math.max(...p.moves.map(m=>m.x+shapes[m.i][m.r].w))
+  const size=Math.min(16,108/Math.max(height,right-left))
   for(const {i,r,x,y} of p.moves){
     ctx.fillStyle=colors[p.palette[i]]
     for(const [a,b] of shapes[i][r].cells){
       ctx.beginPath()
-      ctx.roundRect(60+(x+a-5)*size,60+(height/2-y-b-1)*size,size-.6,size-.6,1)
+      ctx.roundRect(60+(x+a-(left+right)/2)*size,60+(height/2-y-b-1)*size,size-.6,size-.6,1)
       ctx.fill()
     }
   }

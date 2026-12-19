@@ -95,7 +95,25 @@ function board(p,moves,answer=false,ghost=null,goal=false,scale=3){
   }
   if(goal)p.moves.forEach((m,n)=>piece(m,n,.18))
   moves.forEach((m,n)=>piece(m,n,1))
-  if(ghost)piece(ghost,moves.length,.55)
+  if(ghost){
+    piece(ghost,moves.length,.65)
+    c.setLineDash([.16,.09])
+    c.lineWidth=.08
+    c.strokeStyle='#251f53'
+    const cells=shapes[ghost.i][ghost.r].cells
+    for(const [a,b] of cells){
+      const x=ghost.x+a,y=17-ghost.y-b
+      for(const [u,v] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        if(cells.some(([dx,dy])=>dx===a+u&&dy===b+v))continue
+        const left=x+(u===1?.95:u===-1?.05:0)
+        const top=y+(v===1?.05:v===-1?.95:0)
+        c.beginPath()
+        c.moveTo(left,top)
+        c.lineTo(left+Math.abs(v),top+Math.abs(u))
+        c.stroke()
+      }
+    }
+  }
   c.restore()
   box(1,499,398,19,6,'#ce7920')
   box(1,496,398,17,5,'#ffae32')
